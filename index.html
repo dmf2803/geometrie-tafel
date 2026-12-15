@@ -1268,8 +1268,9 @@ document.getElementById("zoomOut").onclick = () => zoomAt(1 / 1.25, W / 2, H / 2
 document.getElementById("undo").onclick = undo;
 document.getElementById("redo").onclick = redo;
 function newFile() {
-  if (state.items.length && !confirm("Die ganze Tafel löschen und neu beginnen?\n(Mit „Zurück“ lässt sich das rückgängig machen.)")) return;
-  if (state.items.length) { snapshot(); state.items = []; dirtyAll(); autosave(); }
+  if ((state.items.length || state.pages) && !confirm("Die ganze Tafel löschen und neu beginnen?\n(Mit „Zurück“ lässt sich das rückgängig machen.)")) return;
+  if (state.items.length) { snapshot(); state.items = []; }
+  state.pages = 0; selImg = null; dirtyAll(); autosave();   // auch die A4-Seitenrahmen entfernen
   fileHandle = null; showFileName();   // nächstes "Speichern" fragt wieder nach dem Namen
 }
 document.getElementById("clear").onclick = newFile;
