@@ -106,9 +106,9 @@
     <button class="close" id="helpClose">Schließen</button>
     <h2>So funktioniert die Tafel</h2>
     <ul>
-      <li><b>Lineal / Geodreieck:</b> In der Mitte anfassen und verschieben. Am <b>orangen Knopf</b> drehen – gedreht wird um den Nullpunkt. Mit zwei Fingern lässt sich beides auch gleichzeitig drehen und verschieben.</li>
+      <li><b>Lineal / Geodreieck:</b> In der Mitte anfassen und verschieben. Am <b>orangen Knopf</b> drehen – gedreht wird um den Nullpunkt. Das Geodreieck hat wie im Unterricht zwei Gradskalen: außen von rechts gelesen, im gelben Innenkreis von links gelesen. Mit zwei Fingern lässt sich beides auch gleichzeitig drehen und verschieben.</li>
       <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
-      <li><b>Zirkel:</b> Die graue <b>Spitze</b> setzt den Mittelpunkt und verschiebt den Zirkel. Die <b>Bleistiftspitze</b> ziehen stellt den Radius ein. Ein <b>Bein</b> anfassen dreht den Zirkel, <b>ohne zu zeichnen</b>. Am <b>orangen Griff</b> drehen zeichnet den Kreisbogen. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts (Bleistift auf die andere Seite der Spitze).</li>
+      <li><b>Zirkel:</b> Die graue <b>Spitze</b> setzt den Mittelpunkt und verschiebt den Zirkel. Die <b>Bleistiftspitze</b> ziehen stellt den Radius ein. Ein <b>Bein</b> anfassen dreht den Zirkel, <b>ohne zu zeichnen</b>. Am <b>orangen Griff</b> drehen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Rückgängig</b> oder der Radierer weg. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts (Bleistift auf die andere Seite der Spitze).</li>
       <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Nichts rastet ein</b> – alle Werkzeuge bewegen sich stufenlos. Für genaues Anlegen einfach vergrößern.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt.</li>
@@ -185,7 +185,7 @@ const geoLocal = p => rot(p[0] - inst.geo.x, p[1] - inst.geo.y, -inst.geo.ang);
 const geoWorld = (u, v) => { const r = rot(u, v, inst.geo.ang); return [r[0] + inst.geo.x, r[1] + inst.geo.y]; };
 const RULER_PAD = 0.8;
 const rulerKnob = () => [inst.ruler.len + RULER_PAD + 1.3, inst.ruler.wid / 2];
-const geoKnob = () => [0, -inst.geo.half * 0.52];
+const geoKnob = () => [0, -inst.geo.half * 0.7];
 const SIZES = { ruler: [15, 20, 30], geo: [7, 10, 13], compass: [10, 15, 20] };
 
 function compassGeom() {
@@ -356,54 +356,78 @@ function drawRuler(c) {
 }
 
 function drawGeo(c) {
-  const g = inst.geo, h = g.half;
+  // Nachbau des Schüler-Geodreiecks: Außenskala von rechts gelesen, gelber Innenkreis von links gelesen
+  const g = inst.geo, h = g.half, fine = px(1) <= 0.06;
+  const tri = () => { c.beginPath(); c.moveTo(-h, 0); c.lineTo(h, 0); c.lineTo(0, -h); c.closePath(); };
   c.save(); c.translate(g.x, g.y); c.rotate(g.ang);
-  c.fillStyle = "rgba(214, 232, 255, 0.62)"; c.strokeStyle = "#24456e"; c.lineWidth = px(1.5);
-  c.beginPath(); c.moveTo(-h, 0); c.lineTo(h, 0); c.lineTo(0, -h); c.closePath(); c.fill(); c.stroke();
-  // Hilfslinien parallel zur langen Seite
-  c.save(); c.beginPath(); c.moveTo(-h, 0); c.lineTo(h, 0); c.lineTo(0, -h); c.closePath(); c.clip();
-  c.strokeStyle = "rgba(36,69,110,.28)"; c.lineWidth = px(1);
+  c.fillStyle = "rgba(232, 238, 244, 0.55)"; c.strokeStyle = "#3a3f45"; c.lineWidth = px(1.5);
+  tri(); c.fill(); c.stroke();
+  c.save(); tri(); c.clip();
+  const ink = "#1d232b";
+  // Parallelen zur langen Seite im Abstand 5 mm, Beschriftung in mm auf der Mittellinie
+  const rIn = h * 0.44, rOut = h * 0.54;            // gelber Innenkreis
+  c.strokeStyle = "rgba(29,35,43,.30)"; c.lineWidth = px(1);
   c.beginPath();
-  for (let v = 1; v <= 3; v += 1) { c.moveTo(-h, -v); c.lineTo(h, -v); }
+  for (let v = 0.5; v < rIn - 0.2; v += 0.5) { const w = Math.sqrt(rIn * rIn - v * v); c.moveTo(-w, -v); c.lineTo(w, -v); }
   c.moveTo(0, 0); c.lineTo(0, -h);
-  c.stroke(); c.restore();
-  // Skala auf der langen Seite (0 in der Mitte)
-  c.strokeStyle = "#15304f"; c.lineWidth = px(1);
+  // Hilfslinien unter 45° vom Nullpunkt
+  c.moveTo(0, 0); c.lineTo(-h, -h); c.moveTo(0, 0); c.lineTo(h, -h);
+  c.stroke();
+  c.fillStyle = ink; c.font = "0.26px 'Segoe UI', system-ui, sans-serif"; c.textAlign = "left"; c.textBaseline = "middle";
+  for (let v = 1.5, m = 15; v < rIn - 0.35; v += 0.5, m += 5) c.fillText(String(m), 0.1, -v + 0.25);   // unter 15 mm stören Zahlen die cm-Skala
+  // Zentimeter-Skala auf der langen Seite (0 in der Mitte)
+  c.strokeStyle = ink; c.lineWidth = px(1);
   c.beginPath();
   const lim = (h - 1) * 10;
   for (let i = -lim; i <= lim; i++) {
     const u = i / 10, L = i % 10 === 0 ? 0.55 : (i % 5 === 0 ? 0.38 : 0.22);
-    if (px(1) > 0.06 && i % 5 && i % 10) continue;
+    if (!fine && i % 5 && i % 10) continue;
     c.moveTo(u, 0); c.lineTo(u, -L);
   }
   c.stroke();
-  c.fillStyle = "#15304f"; c.font = "0.34px 'Segoe UI', system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "bottom";
-  for (let i = 1; i <= h - 1; i++) { c.fillText(String(i), i, -0.62); c.fillText(String(i), -i, -0.62); }
-  // Winkelskala: Striche laufen vom Nullpunkt aus bis an die Außenkanten (wie beim echten Geodreieck)
+  c.textAlign = "center"; c.textBaseline = "bottom"; c.font = "0.32px 'Segoe UI', system-ui, sans-serif";
+  for (let i = 0; i <= h - 1; i++) { c.fillText(String(i), i, -0.6); if (i) c.fillText(String(i), -i, -0.6); }
+  // Außenskala: Striche vom Nullpunkt aus an den Außenkanten, Zahlen von rechts gelesen (rechts 0°, links 180°)
   const edgeR = d => { const a = d * Math.PI / 180; return h / (Math.abs(Math.cos(a)) + Math.sin(a)); };
-  c.save(); c.beginPath(); c.moveTo(-h, 0); c.lineTo(h, 0); c.lineTo(0, -h); c.closePath(); c.clip();
-  c.strokeStyle = "#15304f"; c.lineWidth = px(1);
   c.beginPath();
   for (let d = 1; d <= 179; d++) {
-    if (px(1) > 0.06 && d % 5) continue;
-    const a = -d * Math.PI / 180, R = edgeR(d) + 0.05, L = d % 10 === 0 ? 0.85 : (d % 5 === 0 ? 0.55 : 0.32);
+    if (!fine && d % 5) continue;
+    const a = -d * Math.PI / 180, R = edgeR(d) + 0.05, L = d % 10 === 0 ? 0.8 : (d % 5 === 0 ? 0.55 : 0.32);
     c.moveTo(R * Math.cos(a), R * Math.sin(a)); c.lineTo((R - L) * Math.cos(a), (R - L) * Math.sin(a));
   }
   c.stroke();
-  c.restore();
-  c.textBaseline = "middle"; c.font = "600 0.28px 'Segoe UI', system-ui, sans-serif";
-  for (let d = 20; d <= 160; d += 10) {
-    const a = -d * Math.PI / 180, R = edgeR(d);
-    c.fillStyle = "#15304f"; c.fillText(String(180 - d), (R - 1.15) * Math.cos(a), (R - 1.15) * Math.sin(a));
-    c.fillStyle = "#b0360f"; c.fillText(String(d), (R - 1.65) * Math.cos(a), (R - 1.65) * Math.sin(a));
+  c.textBaseline = "middle"; c.font = "0.3px 'Segoe UI', system-ui, sans-serif"; c.fillStyle = ink;
+  for (let d = 10; d <= 170; d += 10) {
+    const a = -d * Math.PI / 180, R = edgeR(d) - 1.1;
+    c.fillText(String(d), R * Math.cos(a), R * Math.sin(a));
   }
+  // Gelber Innenkreis: Gradskala von links gelesen (links 0°, rechts 180°)
+  c.fillStyle = "rgba(240, 232, 40, 0.82)";
+  c.beginPath(); c.arc(0, 0, rOut, Math.PI, 2 * Math.PI); c.arc(0, 0, rIn, 2 * Math.PI, Math.PI, true); c.closePath(); c.fill();
+  c.strokeStyle = ink; c.lineWidth = px(1);
+  c.beginPath(); c.arc(0, 0, rOut, Math.PI, 2 * Math.PI); c.stroke();
+  c.beginPath(); c.arc(0, 0, rIn, Math.PI, 2 * Math.PI); c.stroke();
+  c.beginPath();
+  for (let d = 1; d <= 179; d++) {
+    if (!fine && d % 5) continue;
+    const a = -d * Math.PI / 180, L = d % 10 === 0 ? 0.22 : (d % 5 === 0 ? 0.16 : 0.09);
+    c.moveTo(rOut * Math.cos(a), rOut * Math.sin(a)); c.lineTo((rOut - L) * Math.cos(a), (rOut - L) * Math.sin(a));
+  }
+  c.stroke();
+  c.fillStyle = ink; c.font = "600 0.24px 'Segoe UI', system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "middle";
+  const rT = (rIn + rOut) / 2 - 0.06;
+  for (let d = 10; d <= 170; d += 10) {
+    const a = -d * Math.PI / 180;
+    c.save(); c.translate(rT * Math.cos(a), rT * Math.sin(a)); c.rotate(a + Math.PI / 2);
+    c.fillText(String(180 - d), 0, 0); c.restore();
+  }
+  c.restore();
   // Nullpunkt
   c.strokeStyle = ACCENT; c.lineWidth = px(1.6);
   c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -0.9); c.stroke();
   c.beginPath(); c.arc(0, 0, px(5), 0, 2 * Math.PI); c.stroke();
   c.restore();
   const k = geoKnob(); const kw = geoWorld(k[0], k[1]); knob(c, kw[0], kw[1]);
-
 }
 
 function drawCompass(c) {
@@ -687,6 +711,7 @@ function startInstrument(hit, id, wp, sp) {
     if (hit.mode === "turn") { a.type = "cturn"; a.lastAng = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx); }
     if (hit.mode === "draw") {
       a.type = "cdraw"; a.lastAng = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx);
+      a.pos = a.lo = a.hi = cp.th;   // gezeichneter Bereich wächst nur, Zurückdrehen löscht nichts
       live = { t: "arc", c: state.color, w: state.width, a: 1, cx: cp.cx, cy: cp.cy, r: cp.r, a0: cp.th, a1: cp.th };
     }
   }
@@ -717,8 +742,10 @@ function moveInstrument(wp, sp) {
   } else if (a.type === "cdraw") {
     const ang = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx);
     const d = normAng(ang - a.lastAng); a.lastAng = ang;
-    cp.th += d; live.a1 += d;
-    if (Math.abs(live.a1 - live.a0) > 2 * Math.PI) live.a1 = live.a0 + Math.sign(live.a1 - live.a0) * 2 * Math.PI;
+    cp.th += d; a.pos += d;
+    if (a.pos < a.lo) a.lo = Math.max(a.pos, a.hi - 2 * Math.PI);
+    if (a.pos > a.hi) a.hi = Math.min(a.pos, a.lo + 2 * Math.PI);
+    live.a0 = a.lo; live.a1 = a.hi;
     hud = { x: sp[0], y: sp[1], text: `r = ${cp.r.toFixed(1).replace(".", ",")} cm` };
   }
 }
