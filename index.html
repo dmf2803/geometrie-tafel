@@ -70,6 +70,9 @@
     <button class="t" data-tool="eraser" title="Radierer"><svg viewBox="0 0 24 24"><path d="M3 17l9-9 7 7-5 5H8z"/><path d="M8 20h12"/></svg>Radierer</button>
     <button class="t" data-tool="text" title="Text"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Text</button>
     <button class="t" data-tool="point" title="Punkt markieren"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>Punkt</button>
+    <button class="t" id="imgIns" title="Bild einfügen (auch per Drag &amp; Drop oder Strg+V)"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="1.5"/><circle cx="8" cy="10.5" r="1.4"/><path d="M17 15l-4-4-7 7"/><path d="M20 3v6M17 6h6"/></svg>Einfügen</button>
+    <button class="t" data-tool="image" title="Bilder verschieben, vergrößern oder entfernen"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M15 15l5 5M20 15v5h-5"/></svg>Bilder</button>
+    <input type="file" id="imgFile" accept="image/*" hidden>
   </div>
   <div class="grp" id="colors"></div>
   <div class="grp" id="widths"></div>
@@ -109,6 +112,7 @@
       <li><b>Lineal / Geodreieck:</b> In der Mitte anfassen und verschieben. Am <b>orangen Knopf</b> drehen – gedreht wird um den Nullpunkt. Das Geodreieck hat wie im Unterricht zwei Gradskalen: außen von rechts gelesen, im gelben Innenkreis von links gelesen. Mit zwei Fingern lässt sich beides auch gleichzeitig drehen und verschieben. Die weißen Pfeil-Griffe an den Ecken des Geodreiecks nach außen oder innen ziehen ändert seine Größe stufenlos (Skala 3 bis 20 cm). Die Zentimeter bleiben dabei echte Zentimeter, Schrift und Striche wachsen mit.</li>
       <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
       <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der weiße Pfeil-Griff über dem Griff macht den Zirkel stufenlos größer oder kleiner (größter Radius 6 bis 30 cm). Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
+      <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Mit dem Werkzeug <b>Bilder</b> ein Bild antippen: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Das rote <b>×</b> oder die Entf-Taste entfernt es. Mit den anderen Werkzeugen bleibt das Bild fest liegen.</li>
       <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Nichts rastet ein</b> – alle Werkzeuge bewegen sich stufenlos. Für genaues Anlegen einfach vergrößern.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt.</li>
@@ -247,9 +251,13 @@ function restore(data) {
   syncButtons(); dirtyAll();
 }
 let saveTimer = null;
+let storeWarned = false;
 function autosave() {
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => { try { localStorage.setItem("geometrie-tafel", serialize()); } catch (e) {} }, 400);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem("geometrie-tafel", serialize()); storeWarned = false; }
+    catch (e) { if (!storeWarned) { storeWarned = true; toast("Zu groß zum automatischen Merken (Bilder). Bitte mit „Speichern“ sichern."); } }
+  }, 400);
 }
 
 // ------------------------------------------------------------------ Zeichnen
@@ -309,6 +317,11 @@ function drawItem(c, it) {
     else c.arc(it.cx, it.cy, it.r, a0, a1);
     c.stroke();
   }
+  else if (it.t === "img") {
+    const im = getImg(it.src);
+    if (im.complete && im.naturalWidth) c.drawImage(im, it.x, it.y, it.w, it.h);
+    else { c.fillStyle = "#eef0f2"; c.fillRect(it.x, it.y, it.w, it.h); }
+  }
   else if (it.t === "pt") {
     const k = 0.18; c.lineWidth = Math.max(0.04, it.w || 0.05);
     c.beginPath(); c.moveTo(it.x - k, it.y - k); c.lineTo(it.x + k, it.y + k); c.moveTo(it.x + k, it.y - k); c.lineTo(it.x - k, it.y + k); c.stroke();
@@ -321,13 +334,104 @@ function drawItem(c, it) {
   c.globalAlpha = 1;
 }
 
+// ------------------------------------------------------------------ Bilder (Hintergrund)
+const imgCache = new Map();
+function getImg(src) {
+  let im = imgCache.get(src);
+  if (!im) { im = new Image(); im.onload = () => { dirtyAll(); }; im.src = src; imgCache.set(src, im); }
+  return im;
+}
+let selImg = null;                 // id des ausgewählten Bildes (nur mit Werkzeug „Bilder“)
+const imgById = id => state.items.find(it => it.t === "img" && it.id === id);
+const imgCorners = it => [[it.x, it.y], [it.x + it.w, it.y], [it.x, it.y + it.h], [it.x + it.w, it.y + it.h]];
+const imgDelBtn = it => { const o = Math.max(px(22), 0.5); return [it.x + it.w + o, it.y - o]; };
+const inImg = (it, p) => p[0] >= it.x && p[0] <= it.x + it.w && p[1] >= it.y && p[1] <= it.y + it.h;
+function drawImgSelection(c) {
+  const it = selImg && imgById(selImg); if (!it) return;
+  c.save(); c.setLineDash([px(6), px(4)]); c.strokeStyle = ACCENT; c.lineWidth = px(2);
+  c.strokeRect(it.x, it.y, it.w, it.h); c.restore();
+  const hr = Math.max(px(9), 0.22);
+  for (const q of imgCorners(it)) {
+    c.fillStyle = "#fff"; c.strokeStyle = ACCENT; c.lineWidth = px(2.5);
+    c.beginPath(); c.rect(q[0] - hr, q[1] - hr, 2 * hr, 2 * hr); c.fill(); c.stroke();
+  }
+  const d = imgDelBtn(it), dr = Math.max(px(15), 0.38);
+  c.fillStyle = "#c62828"; c.beginPath(); c.arc(d[0], d[1], dr, 0, 2 * Math.PI); c.fill();
+  c.strokeStyle = "#fff"; c.lineWidth = px(2.5); const q = dr * 0.42;
+  c.beginPath(); c.moveTo(d[0] - q, d[1] - q); c.lineTo(d[0] + q, d[1] + q); c.moveTo(d[0] + q, d[1] - q); c.lineTo(d[0] - q, d[1] + q); c.stroke();
+}
+// Bild für die Bearbeitung kopieren, damit „Zurück“ den alten Stand behält
+function editImg(id) {
+  const i = state.items.findIndex(it => it.t === "img" && it.id === id); if (i < 0) return null;
+  snapshot(); const cl = { ...state.items[i] }; state.items = state.items.slice(); state.items[i] = cl; return cl;
+}
+function imgDown(wp, id) {
+  const sel = selImg && imgById(selImg), tol = Math.max(px(18), 0.35);
+  if (sel) {
+    if (dist(wp, imgDelBtn(sel)) < Math.max(px(20), 0.45)) {
+      snapshot(); state.items = state.items.filter(it => it !== sel); selImg = null; dirtyAll(); autosave();
+      return { type: "none", id };
+    }
+    const cs = imgCorners(sel);
+    for (let k = 0; k < 4; k++) if (dist(wp, cs[k]) < tol) {
+      const cl = editImg(sel.id), anchor = cs[3 - k];
+      return { type: "imgscale", id, it: cl, anchor, w0: sel.w, h0: sel.h, sx: k % 2 ? 1 : -1, sy: k > 1 ? 1 : -1 };
+    }
+    if (inImg(sel, wp)) { const cl = editImg(sel.id); return { type: "imgmove", id, it: cl, start: wp, ox: sel.x, oy: sel.y }; }
+  }
+  for (let i = state.items.length - 1; i >= 0; i--) {
+    const it = state.items[i];
+    if (it.t === "img" && inImg(it, wp)) { selImg = it.id; const cl = editImg(it.id); return { type: "imgmove", id, it: cl, start: wp, ox: it.x, oy: it.y }; }
+  }
+  selImg = null;
+  return { type: "pan", id, last: toScreen(wp[0], wp[1]) };
+}
+function imgMove(wp, sp) {
+  const a = act, it = a.it;
+  if (a.type === "imgmove") { it.x = a.ox + wp[0] - a.start[0]; it.y = a.oy + wp[1] - a.start[1]; }
+  else {
+    const dx = (wp[0] - a.anchor[0]) * a.sx, dy = (wp[1] - a.anchor[1]) * a.sy;
+    const f = Math.max(0.5 / Math.min(a.w0, a.h0), dx / a.w0, dy / a.h0);
+    it.w = a.w0 * f; it.h = a.h0 * f;
+    it.x = a.sx > 0 ? a.anchor[0] : a.anchor[0] - it.w; it.y = a.sy > 0 ? a.anchor[1] : a.anchor[1] - it.h;
+    hud = { x: sp[0], y: sp[1], text: `${it.w.toFixed(1).replace(".", ",")} × ${it.h.toFixed(1).replace(".", ",")} cm` };
+  }
+  dirtyAll();
+}
+// Bild einlesen, verkleinern (höchstens 2000 px) und auf die Tafel legen
+function addImageFile(file, wp) {
+  if (!file || !/^image\//.test(file.type)) { toast("Das ist kein Bild."); return; }
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const MAX = 2000, f = Math.min(1, MAX / Math.max(im.naturalWidth, im.naturalHeight));
+    const cw = Math.max(1, Math.round(im.naturalWidth * f)), ch = Math.max(1, Math.round(im.naturalHeight * f));
+    const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+    const g = c.getContext("2d");
+    const png = file.type === "image/png" || file.type === "image/gif" || file.type === "image/svg+xml";
+    if (!png) { g.fillStyle = "#fff"; g.fillRect(0, 0, cw, ch); }
+    g.drawImage(im, 0, 0, cw, ch); URL.revokeObjectURL(url);
+    const src = png ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.88);
+    // Größe: passt in gut zwei Drittel der sichtbaren Fläche
+    const vw = W / state.view.s, vh = H / state.view.s, k = Math.min(vw * 0.7 / cw, vh * 0.7 / ch);
+    const w = cw * k, h = ch * k;
+    const ctr = wp || toWorld(W / 2, H / 2);
+    const it = { t: "img", id: "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), src, x: ctr[0] - w / 2, y: ctr[1] - h / 2, w, h };
+    addItem(it);
+    commitText(); state.tool = "image"; selImg = it.id; cv.style.cursor = "move"; syncButtons(); redraw();
+    toast("Bild eingefügt. Mit „Bilder“ verschieben und an den Ecken vergrößern.");
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast("Das Bild ließ sich nicht öffnen."); };
+  im.src = url;
+}
+
 function renderItems(c, w, h, withGrid) {
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.fillStyle = "#fff"; c.fillRect(0, 0, w, h);
   if (withGrid) drawGrid(c, w, h);
   const { s, ox, oy } = state.view;
   c.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
-  for (const it of state.items) drawItem(c, it);
+  for (const it of state.items) if (it.t === "img") drawItem(c, it);    // Bilder als Hintergrund zuerst
+  for (const it of state.items) if (it.t !== "img") drawItem(c, it);
   c.setTransform(1, 0, 0, 1, 0, 0);
 }
 
@@ -564,6 +668,7 @@ function frame() {
     const { s, ox, oy } = state.view;
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
     if (live) drawItem(ctx, live);
+    if (state.tool === "image") drawImgSelection(ctx);
     if (inst.ruler.vis) drawRuler(ctx);
     if (inst.geo.vis) drawGeo(ctx);
     if (inst.compass.vis) drawCompass(ctx);
@@ -622,6 +727,7 @@ function nearestEdge(p) {
 // ------------------------------------------------------------------ Radierer
 const eraserRadiusPx = () => 18;
 function hitsItem(it, p, r) {
+  if (it.t === "img") return false;            // Bilder radiert man nicht weg, sondern entfernt sie über „Bilder“
   if (it.t === "pen") {
     if (it.pts.length === 1) return dist(it.pts[0], p) < r + it.w / 2;
     for (let i = 1; i < it.pts.length; i++) if (segDist(p, it.pts[i - 1], it.pts[i]) < r + it.w / 2) return true;
@@ -696,7 +802,7 @@ cv.addEventListener("pointerdown", e => {
       act = { type: "draw", id: e.pointerId, edge: ed, start: wp, decided: false }; redraw(); return;
     }
   }
-  if (hit) { act = startInstrument(hit, e.pointerId, wp, sp); redraw(); return; }
+  if (hit && !(state.tool === "image" && selImg && imgById(selImg) && inImg(imgById(selImg), wp))) { act = startInstrument(hit, e.pointerId, wp, sp); redraw(); return; }
 
   switch (state.tool) {
     case "pen": case "marker":
@@ -710,6 +816,8 @@ cv.addEventListener("pointerdown", e => {
       openText(sp, wp); act = { type: "none", id: e.pointerId }; break;
     case "hand":
       act = { type: "pan", id: e.pointerId, last: sp }; break;
+    case "image":
+      act = imgDown(wp, e.pointerId); if (act.type === "pan") act.last = sp; break;
   }
   redraw();
 });
@@ -739,7 +847,8 @@ cv.addEventListener("pointermove", e => {
           }
         }
       }
-      const evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      if (!evs.length) evs = [e];
       const r = cv.getBoundingClientRect();
       for (const ev of evs) {
         const q = toWorld(ev.clientX - r.left, ev.clientY - r.top);
@@ -759,6 +868,9 @@ cv.addEventListener("pointermove", e => {
     case "move": case "rotate": case "scale": case "csize": case "radius": case "cdraw": case "cturn":
       if (e.pointerId !== act.id) return;
       moveInstrument(wp, sp); break;
+    case "imgmove": case "imgscale":
+      if (e.pointerId !== act.id) return;
+      imgMove(wp, sp); break;
     case "two": twoFingerMove(); break;
     case "pinch": pinchMove(); break;
   }
@@ -779,7 +891,7 @@ function endPointer(e) {
   else if (act.type === "edge" && live) { if (dist(live.p1, live.p2) > px(2)) addItem(live); live = null; }
   else if (act.type === "cdraw" && live) { if (Math.abs(live.a1 - live.a0) > 0.01) addItem(live); live = null; }
   else if (act.type === "erase") { autosave(); }
-  if (["move", "rotate", "scale", "csize", "radius", "cdraw", "cturn"].includes(act.type)) autosave();
+  if (["move", "rotate", "scale", "csize", "imgmove", "imgscale", "radius", "cdraw", "cturn"].includes(act.type)) autosave();
   act = null; hud = null; redraw();
 }
 cv.addEventListener("pointerup", endPointer);
@@ -951,7 +1063,8 @@ WIDTHS.forEach((w, i) => {
 });
 document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => {
   commitText(); state.tool = b.dataset.tool; if (state.tool !== "eraser") eraserPos = null;
-  cv.style.cursor = state.tool === "hand" ? "grab" : (state.tool === "text" ? "text" : "crosshair");
+  cv.style.cursor = state.tool === "hand" ? "grab" : (state.tool === "text" ? "text" : (state.tool === "image" ? "move" : "crosshair"));
+  if (state.tool !== "image") selImg = null;
   syncButtons(); redraw();
 });
 document.querySelectorAll("[data-inst]").forEach(b => b.onclick = () => {
@@ -1101,9 +1214,28 @@ window.addEventListener("keydown", e => {
   if (e.target === txt) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+  if ((e.key === "Delete" || e.key === "Backspace") && state.tool === "image" && selImg) {
+    const sel = imgById(selImg); if (sel) { e.preventDefault(); snapshot(); state.items = state.items.filter(it => it !== sel); selImg = null; dirtyAll(); autosave(); }
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); e.shiftKey ? saveAs() : save(); }
 });
 window.addEventListener("resize", resize);
+const imgFile = document.getElementById("imgFile");
+document.getElementById("imgIns").onclick = () => { imgFile.value = ""; imgFile.click(); };
+imgFile.onchange = () => { for (const f of imgFile.files) addImageFile(f); };
+window.addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+window.addEventListener("drop", e => {
+  const files = [...(e.dataTransfer?.files || [])].filter(f => /^image\//.test(f.type));
+  if (!files.length) return;
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), wp = toWorld(e.clientX - r.left, e.clientY - r.top);
+  files.forEach((f, i) => addImageFile(f, [wp[0] + i, wp[1] + i]));
+});
+window.addEventListener("paste", e => {
+  if (e.target === txt) return;
+  const f = [...(e.clipboardData?.items || [])].find(i => i.kind === "file" && /^image\//.test(i.type));
+  if (f) { e.preventDefault(); addImageFile(f.getAsFile()); }
+});
 
 // ------------------------------------------------------------------ Start
 resize();
