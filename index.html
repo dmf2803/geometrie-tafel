@@ -119,7 +119,7 @@
       <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
       <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Nichts rastet ein</b> – alle Werkzeuge bewegen sich stufenlos. Für genaues Anlegen einfach vergrößern.</li>
-      <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt.</li>
+      <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt. Ein zweiter Tipp auf das gewählte Werkzeug wählt es ab. Ohne Werkzeug schiebt ein Finger das Blatt, Abdeckungen lassen sich weiter antippen. Ein Tafelbild über einen Link startet ohne Werkzeug.</li>
       <li><b>Speichern</b> fragt beim ersten Mal nach Ordner und Namen, danach wird in dieselbe Datei gespeichert (wie bei Word). Über <b>▾</b> gibt es „Speichern unter …“ und „Neue Datei“. <b>Öffnen</b> lädt eine gespeicherte Konstruktion. Ein Link mit <b>?tafelbild=Name</b> öffnet ein veröffentlichtes Tafelbild direkt, „Zurück“ holt den vorherigen Stand wieder. <b>Bild</b> speichert ein PNG fürs Arbeitsblatt. Die Tafel merkt sich den letzten Stand auch automatisch.</li>
       <li>Tastatur: <b>Strg+Z</b> rückgängig, <b>Strg+Y</b> wiederholen, <b>Strg+S</b> speichern, <b>Strg+Umschalt+S</b> speichern unter.</li>
     </ul>
@@ -354,7 +354,7 @@ const imgCorners = it => [[it.x, it.y], [it.x + it.w, it.y], [it.x, it.y + it.h]
 const imgDelBtn = it => { const o = Math.max(px(22), 0.5); return [it.x + it.w + o, it.y - o]; };
 const imgOkBtn = it => { const o = Math.max(px(22), 0.5); return [it.x + it.w + o, it.y + o * 1.6]; };
 let prevTool = "pen";              // Werkzeug, zu dem nach dem Platzieren eines Bildes zurückgekehrt wird
-const setCursor = () => { cv.style.cursor = state.tool === "hand" ? "grab" : (state.tool === "text" ? "text" : (state.tool === "image" ? "move" : "crosshair")); };
+const setCursor = () => { cv.style.cursor = (state.tool === "hand" || state.tool === "none") ? "grab" : (state.tool === "text" ? "text" : (state.tool === "image" ? "move" : "crosshair")); };
 // Bildmodus beenden: Bild liegt fest, vorheriges Werkzeug wieder aktiv
 function endImageMode(msg) {
   selImg = null; state.tool = prevTool && prevTool !== "image" ? prevTool : "pen";
@@ -928,7 +928,7 @@ cv.addEventListener("pointerdown", e => {
       addItem({ t: "pt", c: state.color, w: Math.max(0.05, state.width), x: wp[0], y: wp[1] }); act = { type: "none", id: e.pointerId }; break;
     case "text":
       openText(sp, wp); act = { type: "none", id: e.pointerId }; break;
-    case "hand":
+    case "hand": case "none":   // ohne gewähltes Werkzeug schiebt ein Finger das Blatt
       act = { type: "pan", id: e.pointerId, last: sp }; break;
     case "image":
       act = imgDown(wp, e.pointerId); break;
@@ -1274,6 +1274,11 @@ WIDTHS.forEach((w, i) => {
 document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => {
   commitText();
   if (b.dataset.tool === "image" && state.tool !== "image") prevTool = state.tool;
+  // Zweiter Tipp auf das aktive Werkzeug wählt es ab: dann schiebt ein Finger das Blatt (seit v12)
+  if (b.dataset.tool === state.tool && state.tool !== "image" && state.tool !== "hand") {
+    state.tool = "none"; eraserPos = null; setCursor(); syncButtons(); redraw();
+    toast("Kein Werkzeug: Ein Finger schiebt das Blatt"); return;
+  }
   state.tool = b.dataset.tool; if (state.tool !== "eraser") eraserPos = null;
   setCursor();
   if (state.tool !== "image") selImg = null;
@@ -1489,6 +1494,7 @@ if (tbName) {
       fileHandle = null; linkName = tbName; document.title = `${tbName} – Geometrie-Tafel`;
       help.style.display = "none";
       if (state.pages) goPage(0);
+      state.tool = "none"; setCursor(); syncButtons();   // Start ohne Werkzeug: Schieben und Aufdecken ohne versehentliche Striche
       toast("Tafelbild geladen");
     })
     .catch(() => toast(`Das Tafelbild „${tbName}“ konnte nicht geladen werden`));

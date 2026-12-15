@@ -18,3 +18,7 @@ Tafelbilder liegen im Ordner `tafelbilder/` als `.json` der Tafel. Der Link `htt
 ## Freihand in Form (seit v11)
 
 Mit dem Werkzeug „Form“ wird eine Skizze beim Loslassen zu einer Strecke, einem Dreieck, einem Viereck oder einem Kreis. Fast rechte Winkel werden zu rechten Winkeln, fast waagerechte Seiten werden waagerecht. Wird nichts erkannt, bleibt die Freihandlinie.
+
+## Ohne Werkzeug schieben (seit v12)
+
+Ein zweiter Tipp auf das gewählte Werkzeug wählt es ab. Ohne Werkzeug verschiebt ein Finger (oder die Maus) das Blatt, Abdeckungen lassen sich weiter antippen. Zwei Finger zoomen und schieben wie bisher. Ein Tafelbild, das über einen Link geöffnet wird, startet ohne Werkzeug, damit beim Aufdecken und Schieben keine versehentlichen Striche entstehen. Ohne Link startet die Tafel wie bisher mit dem Stift.
