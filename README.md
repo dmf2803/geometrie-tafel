@@ -22,3 +22,5 @@ Mit dem Werkzeug „Form“ wird eine Skizze beim Loslassen zu einer Strecke, ei
 ## Ohne Werkzeug schieben (seit v12)
 
 Ein zweiter Tipp auf das gewählte Werkzeug wählt es ab. Ohne Werkzeug verschiebt ein Finger (oder die Maus) das Blatt, Abdeckungen lassen sich weiter antippen. Zwei Finger zoomen und schieben wie bisher. Ein Tafelbild, das über einen Link geöffnet wird, startet ohne Werkzeug, damit beim Aufdecken und Schieben keine versehentlichen Striche entstehen. Ohne Link startet die Tafel wie bisher mit dem Stift.
+
+Einzelne Aufgaben als eigene Tafel (MA-8c, 17.12.): `?tafelbild=8c-2026-12-17-2a` (Dreieck DEF), `…-2a-loesung`, `?tafelbild=8c-2026-12-17-2b` (Dreieck KLM), `…-2b-loesung`. Das zweiseitige `8c-2026-12-17-teil2` bleibt erhalten.
