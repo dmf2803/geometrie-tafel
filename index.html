@@ -108,7 +108,7 @@
     <ul>
       <li><b>Lineal / Geodreieck:</b> In der Mitte anfassen und verschieben. Am <b>orangen Knopf</b> drehen – gedreht wird um den Nullpunkt. Das Geodreieck hat wie im Unterricht zwei Gradskalen: außen von rechts gelesen, im gelben Innenkreis von links gelesen. Mit zwei Fingern lässt sich beides auch gleichzeitig drehen und verschieben. Die weißen Pfeil-Griffe an den Ecken des Geodreiecks nach außen oder innen ziehen ändert seine Größe stufenlos (Skala 3 bis 20 cm). Die Zentimeter bleiben dabei echte Zentimeter, Schrift und Striche wachsen mit.</li>
       <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
-      <li><b>Zirkel:</b> Die graue <b>Spitze</b> setzt den Mittelpunkt und verschiebt den Zirkel. Die <b>Bleistiftspitze</b> ziehen stellt den Radius ein. Ein <b>Bein</b> anfassen dreht den Zirkel, <b>ohne zu zeichnen</b>. Am <b>orangen Griff</b> drehen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Rückgängig</b> oder der Radierer weg. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts (Bleistift auf die andere Seite der Spitze).</li>
+      <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
       <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Nichts rastet ein</b> – alle Werkzeuge bewegen sich stufenlos. Für genaues Anlegen einfach vergrößern.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt.</li>
@@ -199,11 +199,14 @@ function compassGeom() {
   const f = c.flip === -1 ? -1 : 1;                                // gespiegelt: Gelenk auf der anderen Seite
   const n = [f * Math.sin(c.th), -f * Math.cos(c.th)];
   const hinge = [mid[0] + n[0] * h, mid[1] + n[1] * h];
-  const grip = [hinge[0] + n[0] * 1.6, hinge[1] + n[1] * 1.6];
+  const grip = [hinge[0] + n[0] * 1.5, hinge[1] + n[1] * 1.5];      // Griff oben (Ende)
+  // Bleistiftbein: Richtung Gelenk -> Spitze, Bleistift sitzt im unteren Teil
+  const lp = dist(hinge, tip), up = [(tip[0] - hinge[0]) / lp, (tip[1] - hinge[1]) / lp];
+  const pen0 = [tip[0] - up[0] * Math.min(1.8, lp * 0.4), tip[1] - up[1] * Math.min(1.8, lp * 0.4)];   // Beginn des Bleistifts
   // Knopf zum Spiegeln: seitlich neben dem Gelenk
   const u = [Math.cos(c.th), Math.sin(c.th)], off = Math.max(1.3, px(44));
   const flipBtn = [hinge[0] - u[0] * off, hinge[1] - u[1] * off];
-  return { tip, hinge, grip, n, flipBtn };
+  return { tip, hinge, grip, n, flipBtn, up, pen0 };
 }
 
 // Kanten, an denen der Stift entlang zeichnet
@@ -453,26 +456,74 @@ function drawGeo(c) {
 }
 
 function drawCompass(c) {
-  const cp = inst.compass, g = compassGeom();
-  c.lineCap = "round";
+  const cp = inst.compass, g = compassGeom(), C = [cp.cx, cp.cy];
+  c.lineCap = "round"; c.lineJoin = "round";
   // Kreis-Vorschau (dünn gestrichelt)
   c.save(); c.setLineDash([px(4), px(6)]); c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = px(1);
   c.beginPath(); c.arc(cp.cx, cp.cy, cp.r, 0, 2 * Math.PI); c.stroke(); c.restore();
-  // Beine
-  c.strokeStyle = "#5d6670"; c.lineWidth = px(7);
-  c.beginPath(); c.moveTo(g.hinge[0], g.hinge[1]); c.lineTo(cp.cx, cp.cy); c.stroke();
-  c.strokeStyle = "#7d8790";
-  c.beginPath(); c.moveTo(g.hinge[0], g.hinge[1]); c.lineTo(g.tip[0], g.tip[1]); c.stroke();
-  // Nadel
-  c.fillStyle = "#30363d"; c.beginPath(); c.arc(cp.cx, cp.cy, px(4), 0, 2 * Math.PI); c.fill();
-  c.strokeStyle = "#30363d"; c.lineWidth = px(1); c.beginPath(); c.arc(cp.cx, cp.cy, Math.max(px(16), 0.4), 0, 2 * Math.PI); c.stroke();
-  // Bleistiftspitze in aktueller Farbe
-  c.fillStyle = state.color; c.beginPath(); c.arc(g.tip[0], g.tip[1], px(6), 0, 2 * Math.PI); c.fill();
-  c.strokeStyle = state.color; c.lineWidth = px(1); c.beginPath(); c.arc(g.tip[0], g.tip[1], Math.max(px(16), 0.4), 0, 2 * Math.PI); c.stroke();
-  // Gelenk und Griff
-  c.fillStyle = "#30363d"; c.beginPath(); c.arc(g.hinge[0], g.hinge[1], px(8), 0, 2 * Math.PI); c.fill();
-  c.strokeStyle = "#30363d"; c.lineWidth = px(5); c.beginPath(); c.moveTo(g.hinge[0], g.hinge[1]); c.lineTo(g.grip[0], g.grip[1]); c.stroke();
-  knob(c, g.grip[0], g.grip[1]);
+  const W = v => Math.max(v, px(v * 22));                      // Mindestbreite bei kleiner Ansicht
+  // Bein als sich verjüngendes Metallteil
+  function leg(a, b, w0, w1, fill) {
+    const d = dist(a, b) || 1, u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], v = [-u[1], u[0]];
+    c.beginPath();
+    c.moveTo(a[0] + v[0] * w0 / 2, a[1] + v[1] * w0 / 2); c.lineTo(b[0] + v[0] * w1 / 2, b[1] + v[1] * w1 / 2);
+    c.lineTo(b[0] - v[0] * w1 / 2, b[1] - v[1] * w1 / 2); c.lineTo(a[0] - v[0] * w0 / 2, a[1] - v[1] * w0 / 2); c.closePath();
+    const gr = c.createLinearGradient(a[0] + v[0] * w0 / 2, a[1] + v[1] * w0 / 2, a[0] - v[0] * w0 / 2, a[1] - v[1] * w0 / 2);
+    gr.addColorStop(0, fill[0]); gr.addColorStop(0.45, fill[1]); gr.addColorStop(1, fill[2]);
+    c.fillStyle = gr; c.fill(); c.strokeStyle = "#3d434a"; c.lineWidth = px(1); c.stroke();
+  }
+  const metal = ["#8d969f", "#e4e8ec", "#6c757d"];
+  // Nadelbein mit feiner Nadel
+  const dn = dist(g.hinge, C) || 1, un = [(C[0] - g.hinge[0]) / dn, (C[1] - g.hinge[1]) / dn];
+  const nb = [C[0] - un[0] * Math.min(0.7, dn * 0.15), C[1] - un[1] * Math.min(0.7, dn * 0.15)];
+  leg(g.hinge, nb, W(0.36), W(0.2), metal);
+  c.strokeStyle = "#2b3036"; c.lineWidth = Math.max(px(1.6), 0.04);
+  c.beginPath(); c.moveTo(nb[0], nb[1]); c.lineTo(C[0], C[1]); c.stroke();
+  // Bleistiftbein bis zur Klemme
+  const up = g.up, vp = [-up[1], up[0]];
+  const clamp = [g.pen0[0] + up[0] * 0.25, g.pen0[1] + up[1] * 0.25];
+  leg(g.hinge, clamp, W(0.36), W(0.26), metal);
+  // Bleistift in der aktuellen Stiftfarbe
+  const lp = dist(g.pen0, g.tip), cone = Math.min(0.5, lp * 0.3), lead = Math.min(0.15, lp * 0.1);
+  const pa = g.pen0, pb = [g.tip[0] - up[0] * cone, g.tip[1] - up[1] * cone], pl = [g.tip[0] - up[0] * lead, g.tip[1] - up[1] * lead];
+  const pw = W(0.3);
+  c.beginPath();
+  c.moveTo(pa[0] + vp[0] * pw / 2, pa[1] + vp[1] * pw / 2); c.lineTo(pb[0] + vp[0] * pw / 2, pb[1] + vp[1] * pw / 2);
+  c.lineTo(pb[0] - vp[0] * pw / 2, pb[1] - vp[1] * pw / 2); c.lineTo(pa[0] - vp[0] * pw / 2, pa[1] - vp[1] * pw / 2); c.closePath();
+  c.fillStyle = state.color; c.fill(); c.strokeStyle = "rgba(0,0,0,.55)"; c.lineWidth = px(1); c.stroke();
+  c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = Math.max(px(1.5), 0.03);
+  c.beginPath(); c.moveTo(pa[0] + vp[0] * pw * 0.18, pa[1] + vp[1] * pw * 0.18); c.lineTo(pb[0] + vp[0] * pw * 0.18, pb[1] + vp[1] * pw * 0.18); c.stroke();
+  // Holzkegel und Mine
+  c.beginPath();
+  c.moveTo(pb[0] + vp[0] * pw / 2, pb[1] + vp[1] * pw / 2); c.lineTo(pl[0] + vp[0] * pw * 0.14, pl[1] + vp[1] * pw * 0.14);
+  c.lineTo(pl[0] - vp[0] * pw * 0.14, pl[1] - vp[1] * pw * 0.14); c.lineTo(pb[0] - vp[0] * pw / 2, pb[1] - vp[1] * pw / 2); c.closePath();
+  c.fillStyle = "#e9c896"; c.fill(); c.strokeStyle = "rgba(0,0,0,.45)"; c.lineWidth = px(1); c.stroke();
+  c.beginPath();
+  c.moveTo(pl[0] + vp[0] * pw * 0.14, pl[1] + vp[1] * pw * 0.14); c.lineTo(g.tip[0], g.tip[1]); c.lineTo(pl[0] - vp[0] * pw * 0.14, pl[1] - vp[1] * pw * 0.14); c.closePath();
+  c.fillStyle = state.color; c.fill();
+  // Klemme am Bleistift
+  const k0 = [g.pen0[0] + up[0] * 0.05, g.pen0[1] + up[1] * 0.05], k1 = [g.pen0[0] + up[0] * 0.4, g.pen0[1] + up[1] * 0.4];
+  leg(k0, k1, W(0.42), W(0.42), ["#5b636b", "#c9cfd5", "#4a5158"]);
+  // Griff und Gelenkkopf
+  leg(g.hinge, g.grip, W(0.42), W(0.36), ["#3a4047", "#78828c", "#2c3136"]);
+  const dg = dist(g.hinge, g.grip) || 1, ug = [(g.grip[0] - g.hinge[0]) / dg, (g.grip[1] - g.hinge[1]) / dg], vg = [-ug[1], ug[0]];
+  c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = px(1);
+  c.beginPath();
+  for (let t = 0.45; t < dg - 0.1; t += 0.14) {
+    const q = [g.hinge[0] + ug[0] * t, g.hinge[1] + ug[1] * t], ww = W(0.38) / 2;
+    c.moveTo(q[0] + vg[0] * ww, q[1] + vg[1] * ww); c.lineTo(q[0] - vg[0] * ww, q[1] - vg[1] * ww);
+  }
+  c.stroke();
+  const hr = W(0.34);
+  const hg = c.createRadialGradient(g.hinge[0] - hr * 0.3, g.hinge[1] - hr * 0.3, hr * 0.1, g.hinge[0], g.hinge[1], hr);
+  hg.addColorStop(0, "#d9dee3"); hg.addColorStop(1, "#4a5158");
+  c.fillStyle = hg; c.beginPath(); c.arc(g.hinge[0], g.hinge[1], hr, 0, 2 * Math.PI); c.fill();
+  c.strokeStyle = "#2c3136"; c.lineWidth = px(1); c.stroke();
+  // dezente Trefferzonen: Nadel und Bleistiftspitze
+  c.strokeStyle = "rgba(48,54,61,.45)"; c.lineWidth = px(1);
+  c.beginPath(); c.arc(cp.cx, cp.cy, Math.max(px(16), 0.4), 0, 2 * Math.PI); c.stroke();
+  c.strokeStyle = state.color; c.globalAlpha = 0.6;
+  c.beginPath(); c.arc(g.tip[0], g.tip[1], Math.max(px(16), 0.4), 0, 2 * Math.PI); c.stroke(); c.globalAlpha = 1;
   // Spiegel-Knopf
   const fr = Math.max(0.45, px(16));
   c.fillStyle = "#fff"; c.strokeStyle = "#30363d"; c.lineWidth = px(2);
@@ -523,13 +574,13 @@ function hitInstrument(p) {
   // Reihenfolge: oben liegende zuerst
   if (inst.compass.vis) {
     const g = compassGeom(), cp = inst.compass, tol = Math.max(px(HIT), 0.4);
-    if (dist(p, g.grip) < Math.max(px(26), 0.6)) return { k: "compass", mode: "draw" };
     if (dist(p, g.flipBtn) < Math.max(px(22), 0.5)) return { k: "compass", mode: "flip" };
-
-    if (dist(p, g.tip) < tol) return { k: "compass", mode: "radius" };
+    if (dist(p, g.tip) < tol || segDist(p, g.pen0, g.tip) < Math.max(px(18), 0.3)) return { k: "compass", mode: "draw" };
     if (dist(p, [cp.cx, cp.cy]) < tol) return { k: "compass", mode: "move" };
-    // Beine oder Gelenk anfassen: drehen, ohne zu zeichnen
-    if (segDist(p, g.hinge, [cp.cx, cp.cy]) < px(16) || segDist(p, g.hinge, g.tip) < px(16) || segDist(p, g.hinge, g.grip) < px(16)) return { k: "compass", mode: "turn" };
+    if (segDist(p, g.hinge, g.grip) < Math.max(px(18), 0.3) || dist(p, g.hinge) < Math.max(px(18), 0.4)) return { k: "compass", mode: "turn" };
+    if (segDist(p, g.hinge, g.pen0) < Math.max(px(16), 0.25)) return { k: "compass", mode: "radius" };
+    if (segDist(p, g.hinge, [cp.cx, cp.cy]) < Math.max(px(16), 0.25)) return { k: "compass", mode: "move" };
+
   }
   if (inst.geo.vis) {
     const l = geoLocal(p), h = inst.geo.half;
@@ -730,6 +781,7 @@ function startInstrument(hit, id, wp, sp) {
   } else {
     const cp = inst.compass;
     a.orig = { cx: cp.cx, cy: cp.cy, r: cp.r, th: cp.th };
+    if (hit.mode === "radius") { const t = compassGeom().tip; a.off = [t[0] - wp[0], t[1] - wp[1]]; }
     if (hit.mode === "flip") { cp.th = Math.PI - cp.th; cp.flip = cp.flip === -1 ? 1 : -1; a.type = "none"; autosave(); }
     if (hit.mode === "turn") { a.type = "cturn"; a.lastAng = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx); }
     if (hit.mode === "draw") {
@@ -762,8 +814,9 @@ function moveInstrument(wp, sp) {
   const cp = inst.compass;
   if (a.type === "move") { cp.cx = a.orig.cx + wp[0] - a.start[0]; cp.cy = a.orig.cy + wp[1] - a.start[1]; }
   else if (a.type === "radius") {
-    cp.r = Math.max(0.2, Math.min(cp.size || 15, dist(wp, [cp.cx, cp.cy])));
-    cp.th = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx);
+    const q = [wp[0] + a.off[0], wp[1] + a.off[1]];
+    cp.r = Math.max(0.2, Math.min(cp.size || 15, dist(q, [cp.cx, cp.cy])));
+    cp.th = Math.atan2(q[1] - cp.cy, q[0] - cp.cx);
     hud = { x: sp[0], y: sp[1], text: `r = ${cp.r.toFixed(1).replace(".", ",")} cm` };
   } else if (a.type === "cturn") {
     const ang = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx);
