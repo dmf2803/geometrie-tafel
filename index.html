@@ -66,6 +66,7 @@
 <div id="bar">
   <div class="grp">
     <button class="t on" data-tool="pen" title="Stift"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/></svg>Stift</button>
+    <button class="t" data-tool="shape" title="Freihand in Form: Skizze wird zu Strecke, Dreieck, Viereck oder Kreis"><svg viewBox="0 0 24 24"><path d="M4 19c2-5 5-11 8-14 1 3 5 9 8 14z" stroke-dasharray="2.5 2"/><path d="M4 19h16"/></svg>Form</button>
     <button class="t" data-tool="marker" title="Textmarker"><svg viewBox="0 0 24 24"><path d="M9 15l-3 5h6l1-2"/><path d="M8 14l8-10 4 3-8 10z"/></svg>Marker</button>
     <button class="t" data-tool="eraser" title="Radierer"><svg viewBox="0 0 24 24"><path d="M3 17l9-9 7 7-5 5H8z"/><path d="M8 20h12"/></svg>Radierer</button>
     <button class="t" data-tool="text" title="Text"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Text</button>
@@ -112,6 +113,7 @@
     <ul>
       <li><b>Lineal / Geodreieck:</b> In der Mitte anfassen und verschieben. Am <b>orangen Knopf</b> drehen – gedreht wird um den Nullpunkt. Das Geodreieck hat wie im Unterricht zwei Gradskalen: außen von rechts gelesen, im gelben Innenkreis von links gelesen. Mit zwei Fingern lässt sich beides auch gleichzeitig drehen und verschieben. Die weißen Pfeil-Griffe an den Ecken des Geodreiecks nach außen oder innen ziehen ändert seine Größe stufenlos (Skala 3 bis 20 cm). Die Zentimeter bleiben dabei echte Zentimeter, Schrift und Striche wachsen mit.</li>
       <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
+      <li><b>Form (Freihand in Form):</b> Mit dem Werkzeug <b>Form</b> skizzieren. Beim Loslassen wird die Skizze zu einer geraden Strecke, einem Dreieck, einem Viereck oder einem Kreis. Fast rechte Winkel werden zu rechten Winkeln, fast waagerechte Seiten werden waagerecht. Wird nichts erkannt, bleibt die Freihandlinie. „Zurück“ nimmt die Form wieder weg.</li>
       <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der weiße Pfeil-Griff über dem Griff macht den Zirkel stufenlos größer oder kleiner (größter Radius 6 bis 30 cm). Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
       <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Nach dem Einfügen ist das Bild ausgewählt: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Mit dem grünen <b>✓</b>, Tippen neben das Bild oder Enter liegt das Bild fest, und das vorherige Werkzeug ist wieder aktiv. Das rote <b>×</b> oder die Entf-Taste entfernt es. Später lässt sich ein Bild mit dem Werkzeug <b>Bilder</b> wieder anpassen: erst antippen, dann ziehen.</li>
       <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
@@ -904,7 +906,7 @@ cv.addEventListener("pointerdown", e => {
     const cvr = coverAt(wp);
     if (cvr) { toggleCover(cvr); act = { type: "none", id: e.pointerId }; redraw(); return; }
   }
-  const penLike = state.tool === "pen" || state.tool === "marker";
+  const penLike = state.tool === "pen" || state.tool === "marker" || state.tool === "shape";
   // Zeichnen an einer Kante hat Vorrang vor dem Verschieben (außer am Drehknopf)
   if (penLike && !(hit && (hit.mode === "rotate" || hit.mode === "scale" || hit.k === "compass"))) {
     const ed = nearestEdge(wp);
@@ -917,7 +919,7 @@ cv.addEventListener("pointerdown", e => {
   if (hit && !(state.tool === "image" && selImg && imgById(selImg) && inImg(imgById(selImg), wp))) { act = startInstrument(hit, e.pointerId, wp, sp); redraw(); return; }
 
   switch (state.tool) {
-    case "pen": case "marker":
+    case "pen": case "marker": case "shape":
       live = { t: "pen", c: state.color, w: currentWidth(), a: state.tool === "marker" ? 0.35 : 1, pts: [wp] };
       act = { type: "draw", id: e.pointerId }; break;
     case "eraser":
@@ -989,6 +991,97 @@ cv.addEventListener("pointermove", e => {
   redraw();
 });
 
+// ------------------------------------------------------------------ Freihand in Form
+// Erkennt eine Skizze als Strecke, Dreieck, Viereck oder Kreis. Fast rechte Winkel werden zu rechten Winkeln,
+// fast waagerechte oder senkrechte Seiten werden ausgerichtet. Sonst bleibt die Freihandlinie.
+function rdp(pts, eps) {
+  if (pts.length < 3) return pts.slice();
+  const a = pts[0], b = pts[pts.length - 1], L = dist(a, b) || 1e-9;
+  let iMax = 0, dMax = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i], d = Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / L;
+    if (d > dMax) { dMax = d; iMax = i; }
+  }
+  if (dMax <= eps) return [a, b];
+  return rdp(pts.slice(0, iMax + 1), eps).slice(0, -1).concat(rdp(pts.slice(iMax), eps));
+}
+function angAt(P, i) {   // Innenwinkel an Ecke i in Grad
+  const n = P.length, a = P[(i + n - 1) % n], v = P[i], b = P[(i + 1) % n];
+  const u = [a[0] - v[0], a[1] - v[1]], w = [b[0] - v[0], b[1] - v[1]];
+  return Math.acos(Math.max(-1, Math.min(1, (u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w) || 1e-9)))) * 180 / Math.PI;
+}
+function rotPts(P, c, a) { const co = Math.cos(a), si = Math.sin(a); return P.map(p => [c[0] + (p[0] - c[0]) * co - (p[1] - c[1]) * si, c[1] + (p[0] - c[0]) * si + (p[1] - c[1]) * co]); }
+function alignPolygon(P) {   // fast waagerechte/senkrechte Seite exakt ausrichten
+  let best = null;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const q = Math.round(ang / (Math.PI / 2)) * (Math.PI / 2), d = q - ang;
+    if (Math.abs(d) < 7 * Math.PI / 180 && (!best || dist(a, b) > best.len)) best = { d, len: dist(a, b) };
+  }
+  if (!best) return P;
+  const c = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
+  return rotPts(P, c, best.d);
+}
+function recognizeShape(st) {
+  const pts = st.pts;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  if (diag < 0.6) return null;
+  const mk = (a, b) => ({ t: "line", c: st.c, w: st.w, p1: a, p2: b });
+  const closed = dist(pts[0], pts[pts.length - 1]) < Math.max(0.18 * diag, px(25));
+  if (!closed) {
+    const s = rdp(pts, 0.05 * diag);
+    if (s.length === 2) {
+      let [a, b] = s; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), q = Math.round(ang / (Math.PI / 2)) * (Math.PI / 2);
+      if (Math.abs(q - ang) < 5 * Math.PI / 180) b = rotPts([b], a, q - ang)[0];
+      return { items: [mk(a, b)], name: "Strecke" };
+    }
+    return null;
+  }
+  // Kreis: Abstand zum Schwerpunkt fast gleich
+  const c = [xs.reduce((s, v) => s + v, 0) / xs.length, ys.reduce((s, v) => s + v, 0) / ys.length];
+  const rs = pts.map(p => dist(p, c)), rm = rs.reduce((s, v) => s + v, 0) / rs.length;
+  const sd = Math.sqrt(rs.reduce((s, v) => s + (v - rm) ** 2, 0) / rs.length);
+  // Ecken: geschlossen über den Punkt, der am weitesten vom Start entfernt ist
+  let iFar = 0; pts.forEach((p, i) => { if (dist(p, pts[0]) > dist(pts[iFar], pts[0])) iFar = i; });
+  const eps = 0.06 * diag;
+  let P = rdp(pts.slice(0, iFar + 1), eps).slice(0, -1).concat(rdp(pts.slice(iFar).concat([pts[0]]), eps).slice(0, -1));
+  for (let k = 0; k < 6; k++) {   // zu nahe Ecken zusammenfassen, gestreckte Ecken entfernen
+    let ch = false;
+    for (let i = 0; i < P.length && P.length > 3; i++) {
+      if (dist(P[i], P[(i + 1) % P.length]) < 0.12 * diag || angAt(P, i) > 155) { P.splice(i, 1); ch = true; break; }
+    }
+    if (!ch) break;
+  }
+  if (sd / rm < 0.1 && (P.length > 4 || sd / rm < 0.06)) return { items: [{ t: "arc", c: st.c, w: st.w, cx: c[0], cy: c[1], r: rm, a0: 0, a1: 2 * Math.PI }], name: "Kreis" };
+  if (P.length === 3) {
+    P = alignPolygon(P);
+    let ra = -1, bestD = 13;
+    for (let i = 0; i < 3; i++) { const d = Math.abs(angAt(P, i) - 90); if (d < bestD) { bestD = d; ra = i; } }
+    if (ra >= 0) {   // rechter Winkel: längere anliegende Seite bleibt, die andere wird senkrecht gestellt
+      const V = P[ra], A = P[(ra + 2) % 3], B = P[(ra + 1) % 3];
+      const [keep, mv, mvIdx] = dist(V, A) >= dist(V, B) ? [A, B, (ra + 1) % 3] : [B, A, (ra + 2) % 3];
+      const u = [keep[0] - V[0], keep[1] - V[1]], ul = Math.hypot(...u), n1 = [-u[1] / ul, u[0] / ul];
+      const m = [mv[0] - V[0], mv[1] - V[1]], s = Math.sign(m[0] * n1[0] + m[1] * n1[1]) || 1, ml = Math.hypot(...m);
+      P[mvIdx] = [V[0] + s * n1[0] * ml, V[1] + s * n1[1] * ml];
+    }
+    return { items: [mk(P[0], P[1]), mk(P[1], P[2]), mk(P[2], P[0])], name: ra >= 0 ? "Rechtwinkliges Dreieck" : "Dreieck" };
+  }
+  if (P.length === 4) {
+    if ([0, 1, 2, 3].every(i => Math.abs(angAt(P, i) - 90) < 13)) {   // Rechteck
+      let ang = Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]);
+      const q = Math.round(ang / (Math.PI / 2)) * (Math.PI / 2); if (Math.abs(q - ang) < 7 * Math.PI / 180) ang = q;
+      const R = rotPts(P, [0, 0], -ang), rx = R.map(p => p[0]), ry = R.map(p => p[1]);
+      const x0 = Math.min(...rx), x1 = Math.max(...rx), y0 = Math.min(...ry), y1 = Math.max(...ry);
+      P = rotPts([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], [0, 0], ang);
+      return { items: [0, 1, 2, 3].map(i => mk(P[i], P[(i + 1) % 4])), name: "Rechteck" };
+    }
+    P = alignPolygon(P);
+    return { items: [0, 1, 2, 3].map(i => mk(P[i], P[(i + 1) % 4])), name: "Viereck" };
+  }
+  return null;
+}
+
 function endPointer(e) {
   if (!pointers.has(e.pointerId)) return;
   pointers.delete(e.pointerId);
@@ -999,7 +1092,12 @@ function endPointer(e) {
     hud = null; redraw(); autosave(); return;
   }
   if (e.pointerId !== act.id) return;
-  if (act.type === "draw" && live) { if (live.pts.length) addItem(live); live = null; }
+  if (act.type === "draw" && live) {
+    const sh = state.tool === "shape" && live.pts.length > 3 ? recognizeShape(live) : null;
+    if (sh) { snapshot(); state.items = state.items.concat(sh.items); dirtyAll(); autosave(); toast(sh.name); }
+    else if (live.pts.length) addItem(live);
+    live = null;
+  }
   else if (act.type === "edge" && live) { if (dist(live.p1, live.p2) > px(2)) addItem(live); live = null; }
   else if (act.type === "cdraw" && live) { if (Math.abs(live.a1 - live.a0) > 0.01) addItem(live); live = null; }
   else if (act.type === "erase") { autosave(); }

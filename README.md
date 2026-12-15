@@ -14,3 +14,7 @@ Tafelbilder liegen im Ordner `tafelbilder/` als `.json` der Tafel. Der Link `htt
 |---|---|
 | `?tafelbild=8c-2026-12-17-teil2` | MA-8c, 17.12.2026, Grundlage 2a und 2b (Konstruieren mit Hypotenuse und Kathete) |
 | `?tafelbild=8c-2026-12-17-teil2-loesung` | dasselbe mit Lösung |
+
+## Freihand in Form (seit v11)
+
+Mit dem Werkzeug „Form“ wird eine Skizze beim Loslassen zu einer Strecke, einem Dreieck, einem Viereck oder einem Kreis. Fast rechte Winkel werden zu rechten Winkeln, fast waagerechte Seiten werden waagerecht. Wird nichts erkannt, bleibt die Freihandlinie.
