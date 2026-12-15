@@ -96,6 +96,7 @@
   <div class="grp">
     <div class="dd"><button class="t" id="save" title="Konstruktion speichern (Strg+S)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Speichern</button><button class="ddbtn" data-dd="save" title="Speichern unter …">▾</button></div>
     <button class="t" id="open" title="Konstruktion öffnen"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>Öffnen</button>
+    <div class="dd"><button class="t" id="pdf" title="A4-Seiten (quer) als PDF speichern, z. B. für OneNote"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 13h6M9 16h6M9 10h3"/></svg>PDF</button><button class="ddbtn" data-dd="pages" title="A4-Seiten">▾</button></div>
     <button class="t" id="png" title="Als Bild speichern"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>Bild</button>
     <button class="t" id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vollbild</button>
     <button class="t" id="helpBtn" title="Hilfe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>Hilfe</button>
@@ -113,6 +114,7 @@
       <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
       <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der weiße Pfeil-Griff über dem Griff macht den Zirkel stufenlos größer oder kleiner (größter Radius 6 bis 30 cm). Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
       <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Nach dem Einfügen ist das Bild ausgewählt: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Mit dem grünen <b>✓</b>, Tippen neben das Bild oder Enter liegt das Bild fest, und das vorherige Werkzeug ist wieder aktiv. Das rote <b>×</b> oder die Entf-Taste entfernt es. Später lässt sich ein Bild mit dem Werkzeug <b>Bilder</b> wieder anpassen: erst antippen, dann ziehen.</li>
+      <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
       <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Nichts rastet ein</b> – alle Werkzeuge bewegen sich stufenlos. Für genaues Anlegen einfach vergrößern.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt.</li>
@@ -145,6 +147,7 @@ const state = {
   tool: "pen", color: COLORS[0][0], width: WIDTHS[0], grid: true,
   view: { s: BASE_SCALE, ox: 0, oy: 0 },
   items: [],
+  pages: 0,                        // Anzahl A4-Seiten (quer) für Tafelbilder und PDF
 };
 let undoStack = [], redoStack = [];
 
@@ -240,13 +243,14 @@ function addItem(it) { snapshot(); state.items = state.items.concat([it]); dirty
 
 function serialize() {
   return JSON.stringify({ app: "Geometrie-Tafel", version: 1, items: state.items,
-    view: state.view, grid: state.grid, inst }, null, 0);
+    view: state.view, grid: state.grid, pages: state.pages, inst }, null, 0);
 }
 function restore(data) {
   if (!data || !Array.isArray(data.items)) throw new Error("ungültig");
   state.items = data.items;
   if (data.view) Object.assign(state.view, data.view);
   if (typeof data.grid === "boolean") state.grid = data.grid;
+  state.pages = Number.isInteger(data.pages) ? data.pages : 0;
   if (data.inst) for (const k of Object.keys(inst)) if (data.inst[k]) Object.assign(inst[k], data.inst[k]);
   syncButtons(); dirtyAll();
 }
@@ -318,6 +322,7 @@ function drawItem(c, it) {
     c.stroke();
   }
   else if (it.t === "img") {
+    if (it.hidden) { c.globalAlpha = 1; return; }
     const im = getImg(it.src);
     if (im.complete && im.naturalWidth) c.drawImage(im, it.x, it.y, it.w, it.h);
     else { c.fillStyle = "#eef0f2"; c.fillRect(it.x, it.y, it.w, it.h); }
@@ -394,7 +399,7 @@ function imgDown(wp, id) {
   }
   for (let i = state.items.length - 1; i >= 0; i--) {
     const it = state.items[i];
-    if (it.t === "img" && inImg(it, wp)) { selImg = it.id; redraw(); return { type: "none", id }; }   // erstes Antippen wählt nur aus
+    if (it.t === "img" && !it.lock && inImg(it, wp)) { selImg = it.id; redraw(); return { type: "none", id }; }   // erstes Antippen wählt nur aus
   }
   endImageMode(sel ? "Bild liegt fest" : "");
   return { type: "none", id };
@@ -436,6 +441,94 @@ function addImageFile(file, wp) {
   };
   im.onerror = () => { URL.revokeObjectURL(url); toast("Das Bild ließ sich nicht öffnen."); };
   im.src = url;
+}
+
+// ------------------------------------------------------------------ A4-Seiten (quer), Abdeckungen, PDF
+const PAGE_W = 29.7, PAGE_H = 21, PAGE_GAP = 2;
+const pageOrigin = i => [0, i * (PAGE_H + PAGE_GAP)];
+function goPage(i) {
+  const o = pageOrigin(i), s = Math.min(W / (PAGE_W + 1.2), H / (PAGE_H + 1.2));
+  state.view.s = s; state.view.ox = W / 2 - (o[0] + PAGE_W / 2) * s; state.view.oy = H / 2 - (o[1] + PAGE_H / 2) * s;
+  updateZoomLabel(); dirtyAll(); autosave();
+}
+function drawPageFrames(c) {
+  if (!state.pages) return;
+  c.save();
+  for (let i = 0; i < state.pages; i++) {
+    const o = pageOrigin(i);
+    c.strokeStyle = "rgba(29,35,43,.55)"; c.lineWidth = px(1.5); c.setLineDash([]);
+    c.strokeRect(o[0], o[1], PAGE_W, PAGE_H);
+    c.fillStyle = "rgba(29,35,43,.6)"; c.font = `600 ${px(13)}px "Segoe UI", system-ui, sans-serif`; c.textBaseline = "bottom";
+    c.fillText(`Seite ${i + 1} (A4 quer)`, o[0], o[1] - px(4));
+  }
+  // ausgeblendete Abdeckungen als gestrichelter Umriss, damit man sie wieder antippen kann
+  c.setLineDash([px(5), px(4)]); c.strokeStyle = "rgba(29,35,43,.35)"; c.lineWidth = px(1.2);
+  for (const it of state.items) if (it.t === "img" && it.cover && it.hidden) c.strokeRect(it.x, it.y, it.w, it.h);
+  c.restore();
+}
+const coverAt = p => { for (let i = state.items.length - 1; i >= 0; i--) { const it = state.items[i]; if (it.t === "img" && it.cover && inImg(it, p)) return it; } return null; };
+function toggleCover(it) {
+  const i = state.items.indexOf(it), cl = { ...it, hidden: !it.hidden };
+  state.items = state.items.slice(); state.items[i] = cl; dirtyAll(); autosave();
+}
+// Seite in fester Auflösung zeichnen (Karo, Bilder, Zeichnungen, keine Instrumente)
+async function renderPage(i, ppcm) {
+  const imgs = state.items.filter(it => it.t === "img" && !it.hidden).map(it => getImg(it.src));
+  await Promise.all(imgs.map(im => im.decode ? im.decode().catch(() => {}) : null));
+  const o = pageOrigin(i), c = document.createElement("canvas");
+  c.width = Math.round(PAGE_W * ppcm); c.height = Math.round(PAGE_H * ppcm);
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.setTransform(ppcm, 0, 0, ppcm, -o[0] * ppcm, -o[1] * ppcm);
+  if (state.grid) {
+    g.strokeStyle = "#b9cfe6"; g.lineWidth = 0.02; g.beginPath();
+    for (let x = o[0]; x <= o[0] + PAGE_W + 1e-6; x += KARO) { g.moveTo(x, o[1]); g.lineTo(x, o[1] + PAGE_H); }
+    for (let y = o[1]; y <= o[1] + PAGE_H + 1e-6; y += KARO) { g.moveTo(o[0], y); g.lineTo(o[0] + PAGE_W, y); }
+    g.stroke();
+  }
+  for (const it of state.items) if (it.t === "img") drawItem(g, it);
+  for (const it of state.items) if (it.t !== "img") drawItem(g, it);
+  return c;
+}
+function pdfFromJpegs(pages) {
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (id, body) => { offs[id] = len; push(`${id} 0 obj\n`); body(); push("\nendobj\n"); };
+  const PW = 841.89, PH = 595.28, n = pages.length;
+  push("%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n");
+  obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2, () => push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] /Count ${n} >>`));
+  pages.forEach((pg, i) => {
+    const pid = 3 + i * 3, cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im${i} Do Q`;
+    obj(pid, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im${i} ${pid + 2} 0 R >> >> /Contents ${pid + 1} 0 R >>`));
+    obj(pid + 1, () => push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(pid + 2, () => { push(`<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.bytes.length} >>\nstream\n`); push(pg.bytes); push("\nendstream"); });
+  });
+  const xref = len, total = 3 + n * 3;
+  push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for (let id = 1; id < total; id++) push(String(offs[id]).padStart(10, "0") + " 00000 n \n");
+  push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+async function buildPdf() {
+  const pages = [];
+  for (let i = 0; i < state.pages; i++) {
+    const c = await renderPage(i, 300 / 2.54);                         // 300 dpi
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+    pages.push({ bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height });
+  }
+  return pdfFromJpegs(pages);
+}
+async function exportPdf() {
+  if (!state.pages) { state.pages = 1; goPage(0); toast("A4-Seite angelegt. Darin konstruieren, dann wieder „PDF“ wählen."); return; }
+  toast("PDF wird erstellt …");
+  const b = await buildPdf();
+  const name = (fileHandle ? fileHandle.name.replace(/\.json$/i, "") : `Tafelbild_${stamp()}`) + ".pdf";
+  if (!("showSaveFilePicker" in window)) { download(b, name); toast("PDF in „Downloads“ gespeichert"); return; }
+  try {
+    const h = await window.showSaveFilePicker({ id: "tafelbilder", suggestedName: name, types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }] });
+    await writeHandle(h, b); toast(`PDF gespeichert: ${h.name}`);
+  } catch (e) { if (e.name !== "AbortError") { console.warn(e); alert("Speichern hat nicht geklappt."); } }
 }
 
 function renderItems(c, w, h, withGrid) {
@@ -681,6 +774,7 @@ function frame() {
     ctx.drawImage(cache, 0, 0);
     const { s, ox, oy } = state.view;
     ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    drawPageFrames(ctx);
     if (live) drawItem(ctx, live);
     if (state.tool === "image") drawImgSelection(ctx);
     if (inst.ruler.vis) drawRuler(ctx);
@@ -806,6 +900,10 @@ cv.addEventListener("pointerdown", e => {
   if (pointers.size > 2) return;
 
   const hit = hitInstrument(wp);
+  if (!hit && state.tool !== "image" && state.tool !== "eraser") {
+    const cvr = coverAt(wp);
+    if (cvr) { toggleCover(cvr); act = { type: "none", id: e.pointerId }; redraw(); return; }
+  }
   const penLike = state.tool === "pen" || state.tool === "marker";
   // Zeichnen an einer Kante hat Vorrang vor dem Verschieben (außer am Drehknopf)
   if (penLike && !(hit && (hit.mode === "rotate" || hit.mode === "scale" || hit.k === "compass"))) {
@@ -1112,7 +1210,19 @@ document.querySelectorAll(".ddbtn").forEach(btn => btn.onclick = ev => {
   ev.stopPropagation();
   const k = btn.dataset.dd, wasOpen = btn.classList.contains("open");
   closeMenu(); if (wasOpen) return;
-  if (k === "save") {
+  if (k === "pages") {
+    ddmenu.innerHTML = `<div class="hd">A4-Seiten (quer)</div>`;
+    const entries = [];
+    for (let i = 0; i < state.pages; i++) entries.push([`Seite ${i + 1} anzeigen`, () => goPage(i)]);
+    entries.push(["Neue Seite anhängen", () => { state.pages++; goPage(state.pages - 1); }]);
+    if (state.pages) entries.push(["Letzten Seitenrahmen entfernen", () => { state.pages--; dirtyAll(); autosave(); if (state.pages) goPage(state.pages - 1); }]);
+    if (state.pages) entries.push(["Alle Seiten als PDF speichern", exportPdf]);
+    for (const [label, fn] of entries) {
+      const b = document.createElement("button"); b.innerHTML = `<span class="ck"></span>${label}`;
+      b.onclick = e => { e.stopPropagation(); closeMenu(); fn(); };
+      ddmenu.appendChild(b);
+    }
+  } else if (k === "save") {
     ddmenu.innerHTML = `<div class="hd">Konstruktion</div>`;
     for (const [label, fn] of [["Speichern", save], ["Speichern unter …", saveAs], ["Neue Datei (Tafel leeren)", newFile]]) {
       const b = document.createElement("button"); b.innerHTML = `<span class="ck"></span>${label}`;
@@ -1207,6 +1317,7 @@ document.getElementById("fileIn").onchange = e => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader(); r.onload = () => loadText(r.result); r.readAsText(f); e.target.value = "";
 };
+document.getElementById("pdf").onclick = () => { exportPdf(); };
 document.getElementById("png").onclick = () => {
   const c = document.createElement("canvas"); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
   renderItems(c.getContext("2d"), W, H, state.grid);
