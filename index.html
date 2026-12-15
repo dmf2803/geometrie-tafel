@@ -108,7 +108,7 @@
     <ul>
       <li><b>Lineal / Geodreieck:</b> In der Mitte anfassen und verschieben. Am <b>orangen Knopf</b> drehen – gedreht wird um den Nullpunkt. Das Geodreieck hat wie im Unterricht zwei Gradskalen: außen von rechts gelesen, im gelben Innenkreis von links gelesen. Mit zwei Fingern lässt sich beides auch gleichzeitig drehen und verschieben. Die weißen Pfeil-Griffe an den Ecken des Geodreiecks nach außen oder innen ziehen ändert seine Größe stufenlos (Skala 3 bis 20 cm). Die Zentimeter bleiben dabei echte Zentimeter, Schrift und Striche wachsen mit.</li>
       <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
-      <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
+      <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der weiße Pfeil-Griff über dem Griff macht den Zirkel stufenlos größer oder kleiner (größter Radius 6 bis 30 cm). Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
       <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Nichts rastet ein</b> – alle Werkzeuge bewegen sich stufenlos. Für genaues Anlegen einfach vergrößern.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt.</li>
@@ -199,14 +199,17 @@ function compassGeom() {
   const f = c.flip === -1 ? -1 : 1;                                // gespiegelt: Gelenk auf der anderen Seite
   const n = [f * Math.sin(c.th), -f * Math.cos(c.th)];
   const hinge = [mid[0] + n[0] * h, mid[1] + n[1] * h];
-  const grip = [hinge[0] + n[0] * 1.5, hinge[1] + n[1] * 1.5];      // Griff oben (Ende)
+  const kc = (c.size || 15) / 15;                                   // Bauteile wachsen mit der Zirkelgröße
+  const grip = [hinge[0] + n[0] * 1.5 * kc, hinge[1] + n[1] * 1.5 * kc];      // Griff oben (Ende)
+  const so = Math.max(px(24), 0.6);
+  const sizeGrip = [grip[0] + n[0] * so, grip[1] + n[1] * so];       // Griff zum stufenlosen Verstellen
   // Bleistiftbein: Richtung Gelenk -> Spitze, Bleistift sitzt im unteren Teil
   const lp = dist(hinge, tip), up = [(tip[0] - hinge[0]) / lp, (tip[1] - hinge[1]) / lp];
-  const pen0 = [tip[0] - up[0] * Math.min(1.8, lp * 0.4), tip[1] - up[1] * Math.min(1.8, lp * 0.4)];   // Beginn des Bleistifts
+  const pen0 = [tip[0] - up[0] * Math.min(1.8 * kc, lp * 0.4), tip[1] - up[1] * Math.min(1.8 * kc, lp * 0.4)];   // Beginn des Bleistifts
   // Knopf zum Spiegeln: seitlich neben dem Gelenk
   const u = [Math.cos(c.th), Math.sin(c.th)], off = Math.max(1.3, px(44));
   const flipBtn = [hinge[0] - u[0] * off, hinge[1] - u[1] * off];
-  return { tip, hinge, grip, n, flipBtn, up, pen0 };
+  return { tip, hinge, grip, n, flipBtn, up, pen0, kc, sizeGrip, mid, so };
 }
 
 // Kanten, an denen der Stift entlang zeichnet
@@ -461,7 +464,7 @@ function drawCompass(c) {
   // Kreis-Vorschau (dünn gestrichelt)
   c.save(); c.setLineDash([px(4), px(6)]); c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = px(1);
   c.beginPath(); c.arc(cp.cx, cp.cy, cp.r, 0, 2 * Math.PI); c.stroke(); c.restore();
-  const W = v => Math.max(v, px(v * 22));                      // Mindestbreite bei kleiner Ansicht
+  const W = v => Math.max(v * g.kc, px(v * 22));                      // Mindestbreite bei kleiner Ansicht
   // Bein als sich verjüngendes Metallteil
   function leg(a, b, w0, w1, fill) {
     const d = dist(a, b) || 1, u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], v = [-u[1], u[0]];
@@ -475,16 +478,16 @@ function drawCompass(c) {
   const metal = ["#8d969f", "#e4e8ec", "#6c757d"];
   // Nadelbein mit feiner Nadel
   const dn = dist(g.hinge, C) || 1, un = [(C[0] - g.hinge[0]) / dn, (C[1] - g.hinge[1]) / dn];
-  const nb = [C[0] - un[0] * Math.min(0.7, dn * 0.15), C[1] - un[1] * Math.min(0.7, dn * 0.15)];
+  const nb = [C[0] - un[0] * Math.min(0.7 * g.kc, dn * 0.15), C[1] - un[1] * Math.min(0.7 * g.kc, dn * 0.15)];
   leg(g.hinge, nb, W(0.36), W(0.2), metal);
   c.strokeStyle = "#2b3036"; c.lineWidth = Math.max(px(1.6), 0.04);
   c.beginPath(); c.moveTo(nb[0], nb[1]); c.lineTo(C[0], C[1]); c.stroke();
   // Bleistiftbein bis zur Klemme
   const up = g.up, vp = [-up[1], up[0]];
-  const clamp = [g.pen0[0] + up[0] * 0.25, g.pen0[1] + up[1] * 0.25];
+  const clamp = [g.pen0[0] + up[0] * 0.25 * g.kc, g.pen0[1] + up[1] * 0.25 * g.kc];
   leg(g.hinge, clamp, W(0.36), W(0.26), metal);
   // Bleistift in der aktuellen Stiftfarbe
-  const lp = dist(g.pen0, g.tip), cone = Math.min(0.5, lp * 0.3), lead = Math.min(0.15, lp * 0.1);
+  const lp = dist(g.pen0, g.tip), cone = Math.min(0.5 * g.kc, lp * 0.3), lead = Math.min(0.15 * g.kc, lp * 0.1);
   const pa = g.pen0, pb = [g.tip[0] - up[0] * cone, g.tip[1] - up[1] * cone], pl = [g.tip[0] - up[0] * lead, g.tip[1] - up[1] * lead];
   const pw = W(0.3);
   c.beginPath();
@@ -502,14 +505,14 @@ function drawCompass(c) {
   c.moveTo(pl[0] + vp[0] * pw * 0.14, pl[1] + vp[1] * pw * 0.14); c.lineTo(g.tip[0], g.tip[1]); c.lineTo(pl[0] - vp[0] * pw * 0.14, pl[1] - vp[1] * pw * 0.14); c.closePath();
   c.fillStyle = state.color; c.fill();
   // Klemme am Bleistift
-  const k0 = [g.pen0[0] + up[0] * 0.05, g.pen0[1] + up[1] * 0.05], k1 = [g.pen0[0] + up[0] * 0.4, g.pen0[1] + up[1] * 0.4];
+  const k0 = [g.pen0[0] + up[0] * 0.05 * g.kc, g.pen0[1] + up[1] * 0.05 * g.kc], k1 = [g.pen0[0] + up[0] * 0.4 * g.kc, g.pen0[1] + up[1] * 0.4 * g.kc];
   leg(k0, k1, W(0.42), W(0.42), ["#5b636b", "#c9cfd5", "#4a5158"]);
   // Griff und Gelenkkopf
   leg(g.hinge, g.grip, W(0.42), W(0.36), ["#3a4047", "#78828c", "#2c3136"]);
   const dg = dist(g.hinge, g.grip) || 1, ug = [(g.grip[0] - g.hinge[0]) / dg, (g.grip[1] - g.hinge[1]) / dg], vg = [-ug[1], ug[0]];
   c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = px(1);
   c.beginPath();
-  for (let t = 0.45; t < dg - 0.1; t += 0.14) {
+  for (let t = 0.45 * g.kc; t < dg - 0.1 * g.kc; t += 0.14 * g.kc) {
     const q = [g.hinge[0] + ug[0] * t, g.hinge[1] + ug[1] * t], ww = W(0.38) / 2;
     c.moveTo(q[0] + vg[0] * ww, q[1] + vg[1] * ww); c.lineTo(q[0] - vg[0] * ww, q[1] - vg[1] * ww);
   }
@@ -524,6 +527,19 @@ function drawCompass(c) {
   c.beginPath(); c.arc(cp.cx, cp.cy, Math.max(px(16), 0.4), 0, 2 * Math.PI); c.stroke();
   c.strokeStyle = state.color; c.globalAlpha = 0.6;
   c.beginPath(); c.arc(g.tip[0], g.tip[1], Math.max(px(16), 0.4), 0, 2 * Math.PI); c.stroke(); c.globalAlpha = 1;
+  // Griff zum stufenlosen Verstellen (Pfeile in Richtung des Griffs)
+  {
+    const w = g.sizeGrip, rr = Math.max(0.42, px(15)), u = g.n, v = [-u[1], u[0]], t = rr * 0.55, hd = rr * 0.28;
+    c.fillStyle = "#fff"; c.strokeStyle = "#5d6670"; c.lineWidth = px(2);
+    c.beginPath(); c.arc(w[0], w[1], rr, 0, 2 * Math.PI); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(w[0] - u[0] * t, w[1] - u[1] * t); c.lineTo(w[0] + u[0] * t, w[1] + u[1] * t);
+    for (const sg of [1, -1]) {
+      const e = [w[0] + sg * u[0] * t, w[1] + sg * u[1] * t];
+      c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd + v[0] * hd, e[1] - sg * u[1] * hd + v[1] * hd);
+      c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd - v[0] * hd, e[1] - sg * u[1] * hd - v[1] * hd);
+    }
+    c.stroke();
+  }
   // Spiegel-Knopf
   const fr = Math.max(0.45, px(16));
   c.fillStyle = "#fff"; c.strokeStyle = "#30363d"; c.lineWidth = px(2);
@@ -575,6 +591,7 @@ function hitInstrument(p) {
   if (inst.compass.vis) {
     const g = compassGeom(), cp = inst.compass, tol = Math.max(px(HIT), 0.4);
     if (dist(p, g.flipBtn) < Math.max(px(22), 0.5)) return { k: "compass", mode: "flip" };
+    if (dist(p, g.sizeGrip) < Math.max(px(20), 0.45)) return { k: "compass", mode: "csize" };
     if (dist(p, g.tip) < tol || segDist(p, g.pen0, g.tip) < Math.max(px(18), 0.3)) return { k: "compass", mode: "draw" };
     if (dist(p, [cp.cx, cp.cy]) < tol) return { k: "compass", mode: "move" };
     if (segDist(p, g.hinge, g.grip) < Math.max(px(18), 0.3) || dist(p, g.hinge) < Math.max(px(18), 0.4)) return { k: "compass", mode: "turn" };
@@ -739,7 +756,7 @@ cv.addEventListener("pointermove", e => {
       if (e.pointerId !== act.id) return;
       state.view.ox += sp[0] - act.last[0]; state.view.oy += sp[1] - act.last[1]; act.last = sp; dirtyAll(); break;
     }
-    case "move": case "rotate": case "scale": case "radius": case "cdraw": case "cturn":
+    case "move": case "rotate": case "scale": case "csize": case "radius": case "cdraw": case "cturn":
       if (e.pointerId !== act.id) return;
       moveInstrument(wp, sp); break;
     case "two": twoFingerMove(); break;
@@ -762,7 +779,7 @@ function endPointer(e) {
   else if (act.type === "edge" && live) { if (dist(live.p1, live.p2) > px(2)) addItem(live); live = null; }
   else if (act.type === "cdraw" && live) { if (Math.abs(live.a1 - live.a0) > 0.01) addItem(live); live = null; }
   else if (act.type === "erase") { autosave(); }
-  if (["move", "rotate", "scale", "radius", "cdraw", "cturn"].includes(act.type)) autosave();
+  if (["move", "rotate", "scale", "csize", "radius", "cdraw", "cturn"].includes(act.type)) autosave();
   act = null; hud = null; redraw();
 }
 cv.addEventListener("pointerup", endPointer);
@@ -781,6 +798,7 @@ function startInstrument(hit, id, wp, sp) {
   } else {
     const cp = inst.compass;
     a.orig = { cx: cp.cx, cy: cp.cy, r: cp.r, th: cp.th };
+    if (hit.mode === "csize") { const g0 = compassGeom(); a.type = "csize"; a.mid = g0.mid; a.n = g0.n; a.so = g0.so; }
     if (hit.mode === "radius") { const t = compassGeom().tip; a.off = [t[0] - wp[0], t[1] - wp[1]]; }
     if (hit.mode === "flip") { cp.th = Math.PI - cp.th; cp.flip = cp.flip === -1 ? 1 : -1; a.type = "none"; autosave(); }
     if (hit.mode === "turn") { a.type = "cturn"; a.lastAng = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx); }
@@ -813,6 +831,17 @@ function moveInstrument(wp, sp) {
   }
   const cp = inst.compass;
   if (a.type === "move") { cp.cx = a.orig.cx + wp[0] - a.start[0]; cp.cy = a.orig.cy + wp[1] - a.start[1]; }
+  else if (a.type === "csize") {
+    // Abstand des Zeigers vom Mittelpunkt zwischen Nadel und Bleistift ergibt die Beinlänge
+    const d = (wp[0] - a.mid[0]) * a.n[0] + (wp[1] - a.mid[1]) * a.n[1];
+    let size = 30;
+    for (let i = 0; i < 4; i++) {        // Griffabstand hängt selbst von der Größe ab: kurz nachrechnen
+      const kc = size / 15, hh = Math.max(0.3, d - 1.5 * kc - a.so);
+      size = 2 * (Math.hypot(hh, cp.r / 2) - 0.25);
+    }
+    cp.size = Math.max(Math.max(6, Math.ceil(cp.r * 10) / 10), Math.min(30, size));
+    hud = { x: sp[0], y: sp[1], text: `Radius bis ${cp.size.toFixed(1).replace(".", ",")} cm` };
+  }
   else if (a.type === "radius") {
     const q = [wp[0] + a.off[0], wp[1] + a.off[1]];
     cp.r = Math.max(0.2, Math.min(cp.size || 15, dist(q, [cp.cx, cp.cy])));
