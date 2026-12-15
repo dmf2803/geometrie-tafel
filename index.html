@@ -118,7 +118,7 @@
       <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Nichts rastet ein</b> – alle Werkzeuge bewegen sich stufenlos. Für genaues Anlegen einfach vergrößern.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt.</li>
-      <li><b>Speichern</b> fragt beim ersten Mal nach Ordner und Namen, danach wird in dieselbe Datei gespeichert (wie bei Word). Über <b>▾</b> gibt es „Speichern unter …“ und „Neue Datei“. <b>Öffnen</b> lädt eine gespeicherte Konstruktion, <b>Bild</b> speichert ein PNG fürs Arbeitsblatt. Die Tafel merkt sich den letzten Stand auch automatisch.</li>
+      <li><b>Speichern</b> fragt beim ersten Mal nach Ordner und Namen, danach wird in dieselbe Datei gespeichert (wie bei Word). Über <b>▾</b> gibt es „Speichern unter …“ und „Neue Datei“. <b>Öffnen</b> lädt eine gespeicherte Konstruktion. Ein Link mit <b>?tafelbild=Name</b> öffnet ein veröffentlichtes Tafelbild direkt, „Zurück“ holt den vorherigen Stand wieder. <b>Bild</b> speichert ein PNG fürs Arbeitsblatt. Die Tafel merkt sich den letzten Stand auch automatisch.</li>
       <li>Tastatur: <b>Strg+Z</b> rückgängig, <b>Strg+Y</b> wiederholen, <b>Strg+S</b> speichern, <b>Strg+Umschalt+S</b> speichern unter.</li>
     </ul>
   </div>
@@ -523,7 +523,7 @@ async function exportPdf() {
   if (!state.pages) { state.pages = 1; goPage(0); toast("A4-Seite angelegt. Darin konstruieren, dann wieder „PDF“ wählen."); return; }
   toast("PDF wird erstellt …");
   const b = await buildPdf();
-  const name = (fileHandle ? fileHandle.name.replace(/\.json$/i, "") : `Tafelbild_${stamp()}`) + ".pdf";
+  const name = (fileHandle ? fileHandle.name.replace(/\.json$/i, "") : (linkName || `Tafelbild_${stamp()}`)) + ".pdf";
   if (!("showSaveFilePicker" in window)) { download(b, name); toast("PDF in „Downloads“ gespeichert"); return; }
   try {
     const h = await window.showSaveFilePicker({ id: "tafelbilder", suggestedName: name, types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }] });
@@ -1271,7 +1271,7 @@ function newFile() {
   if ((state.items.length || state.pages) && !confirm("Die ganze Tafel löschen und neu beginnen?\n(Mit „Zurück“ lässt sich das rückgängig machen.)")) return;
   if (state.items.length) { snapshot(); state.items = []; }
   state.pages = 0; selImg = null; dirtyAll(); autosave();   // auch die A4-Seitenrahmen entfernen
-  fileHandle = null; showFileName();   // nächstes "Speichern" fragt wieder nach dem Namen
+  fileHandle = null; linkName = null; showFileName();   // nächstes "Speichern" fragt wieder nach dem Namen
 }
 document.getElementById("clear").onclick = newFile;
 function download(blob, name) {
@@ -1283,6 +1283,7 @@ const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, "0");
 const canPick = "showSaveFilePicker" in window && "showOpenFilePicker" in window;
 const JSON_TYPE = [{ description: "Geometrie-Tafel Konstruktion", accept: { "application/json": [".json"] } }];
 let fileHandle = null;      // Datei, in die "Speichern" schreibt
+let linkName = null;        // Name des Tafelbilds, wenn es über einen Link (?tafelbild=…) geladen wurde
 function showFileName() { document.title = fileHandle ? `${fileHandle.name.replace(/\.json$/i, "")} – Geometrie-Tafel` : "Geometrie-Tafel"; }
 async function writeHandle(h, data) { const w = await h.createWritable(); await w.write(data); await w.close(); }
 async function saveAs() {
@@ -1309,7 +1310,7 @@ async function openFile() {
   } catch (e) { if (e.name !== "AbortError") { console.warn(e); alert("Öffnen hat nicht geklappt."); } }
 }
 function loadText(text) {
-  try { snapshot(); restore(JSON.parse(text)); autosave(); toast("Konstruktion geöffnet"); return true; }
+  try { snapshot(); restore(JSON.parse(text)); autosave(); linkName = null; toast("Konstruktion geöffnet"); return true; }
   catch (err) { undoStack.pop(); alert("Diese Datei konnte nicht geöffnet werden."); return false; }
 }
 document.getElementById("save").onclick = save;
@@ -1378,6 +1379,21 @@ syncButtons();
 if (!localStorage.getItem || !(() => { try { return localStorage.getItem("geometrie-tafel-hilfe"); } catch (e) { return "1"; } })()) {
   help.style.display = "block";
   try { localStorage.setItem("geometrie-tafel-hilfe", "1"); } catch (e) {}
+}
+// Tafelbild über Link laden: …/geometrie-tafel/?tafelbild=<Name> lädt tafelbilder/<Name>.json
+const tbName = new URLSearchParams(location.search).get("tafelbild");
+if (tbName) {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(tbName)) toast("Ungültiger Name des Tafelbilds im Link");
+  else fetch(`tafelbilder/${tbName}.json`, { cache: "no-cache" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(text => {
+      snapshot(); restore(JSON.parse(text)); autosave();
+      fileHandle = null; linkName = tbName; document.title = `${tbName} – Geometrie-Tafel`;
+      help.style.display = "none";
+      if (state.pages) goPage(0);
+      toast("Tafelbild geladen");
+    })
+    .catch(() => toast(`Das Tafelbild „${tbName}“ konnte nicht geladen werden`));
 }
 requestAnimationFrame(frame);
 window.__tafel = { state, inst, toScreen, toWorld };   // für Tests
