@@ -112,7 +112,7 @@
       <li><b>Lineal / Geodreieck:</b> In der Mitte anfassen und verschieben. Am <b>orangen Knopf</b> drehen – gedreht wird um den Nullpunkt. Das Geodreieck hat wie im Unterricht zwei Gradskalen: außen von rechts gelesen, im gelben Innenkreis von links gelesen. Mit zwei Fingern lässt sich beides auch gleichzeitig drehen und verschieben. Die weißen Pfeil-Griffe an den Ecken des Geodreiecks nach außen oder innen ziehen ändert seine Größe stufenlos (Skala 3 bis 20 cm). Die Zentimeter bleiben dabei echte Zentimeter, Schrift und Striche wachsen mit.</li>
       <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
       <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der weiße Pfeil-Griff über dem Griff macht den Zirkel stufenlos größer oder kleiner (größter Radius 6 bis 30 cm). Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
-      <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Mit dem Werkzeug <b>Bilder</b> ein Bild antippen: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Das rote <b>×</b> oder die Entf-Taste entfernt es. Mit den anderen Werkzeugen bleibt das Bild fest liegen.</li>
+      <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Nach dem Einfügen ist das Bild ausgewählt: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Mit dem grünen <b>✓</b>, Tippen neben das Bild oder Enter liegt das Bild fest, und das vorherige Werkzeug ist wieder aktiv. Das rote <b>×</b> oder die Entf-Taste entfernt es. Später lässt sich ein Bild mit dem Werkzeug <b>Bilder</b> wieder anpassen: erst antippen, dann ziehen.</li>
       <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Nichts rastet ein</b> – alle Werkzeuge bewegen sich stufenlos. Für genaues Anlegen einfach vergrößern.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt.</li>
@@ -345,6 +345,14 @@ let selImg = null;                 // id des ausgewählten Bildes (nur mit Werkz
 const imgById = id => state.items.find(it => it.t === "img" && it.id === id);
 const imgCorners = it => [[it.x, it.y], [it.x + it.w, it.y], [it.x, it.y + it.h], [it.x + it.w, it.y + it.h]];
 const imgDelBtn = it => { const o = Math.max(px(22), 0.5); return [it.x + it.w + o, it.y - o]; };
+const imgOkBtn = it => { const o = Math.max(px(22), 0.5); return [it.x + it.w + o, it.y + o * 1.6]; };
+let prevTool = "pen";              // Werkzeug, zu dem nach dem Platzieren eines Bildes zurückgekehrt wird
+const setCursor = () => { cv.style.cursor = state.tool === "hand" ? "grab" : (state.tool === "text" ? "text" : (state.tool === "image" ? "move" : "crosshair")); };
+// Bildmodus beenden: Bild liegt fest, vorheriges Werkzeug wieder aktiv
+function endImageMode(msg) {
+  selImg = null; state.tool = prevTool && prevTool !== "image" ? prevTool : "pen";
+  setCursor(); syncButtons(); redraw(); if (msg) toast(msg);
+}
 const inImg = (it, p) => p[0] >= it.x && p[0] <= it.x + it.w && p[1] >= it.y && p[1] <= it.y + it.h;
 function drawImgSelection(c) {
   const it = selImg && imgById(selImg); if (!it) return;
@@ -355,6 +363,10 @@ function drawImgSelection(c) {
     c.fillStyle = "#fff"; c.strokeStyle = ACCENT; c.lineWidth = px(2.5);
     c.beginPath(); c.rect(q[0] - hr, q[1] - hr, 2 * hr, 2 * hr); c.fill(); c.stroke();
   }
+  const ok = imgOkBtn(it), orr = Math.max(px(15), 0.38);
+  c.fillStyle = "#2e7d32"; c.beginPath(); c.arc(ok[0], ok[1], orr, 0, 2 * Math.PI); c.fill();
+  c.strokeStyle = "#fff"; c.lineWidth = px(3); c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath(); c.moveTo(ok[0] - orr * 0.45, ok[1]); c.lineTo(ok[0] - orr * 0.1, ok[1] + orr * 0.35); c.lineTo(ok[0] + orr * 0.48, ok[1] - orr * 0.35); c.stroke();
   const d = imgDelBtn(it), dr = Math.max(px(15), 0.38);
   c.fillStyle = "#c62828"; c.beginPath(); c.arc(d[0], d[1], dr, 0, 2 * Math.PI); c.fill();
   c.strokeStyle = "#fff"; c.lineWidth = px(2.5); const q = dr * 0.42;
@@ -369,9 +381,10 @@ function imgDown(wp, id) {
   const sel = selImg && imgById(selImg), tol = Math.max(px(18), 0.35);
   if (sel) {
     if (dist(wp, imgDelBtn(sel)) < Math.max(px(20), 0.45)) {
-      snapshot(); state.items = state.items.filter(it => it !== sel); selImg = null; dirtyAll(); autosave();
-      return { type: "none", id };
+      snapshot(); state.items = state.items.filter(it => it !== sel); dirtyAll(); autosave();
+      endImageMode("Bild entfernt"); return { type: "none", id };
     }
+    if (dist(wp, imgOkBtn(sel)) < Math.max(px(20), 0.45)) { endImageMode("Bild liegt fest"); return { type: "none", id }; }
     const cs = imgCorners(sel);
     for (let k = 0; k < 4; k++) if (dist(wp, cs[k]) < tol) {
       const cl = editImg(sel.id), anchor = cs[3 - k];
@@ -381,10 +394,10 @@ function imgDown(wp, id) {
   }
   for (let i = state.items.length - 1; i >= 0; i--) {
     const it = state.items[i];
-    if (it.t === "img" && inImg(it, wp)) { selImg = it.id; const cl = editImg(it.id); return { type: "imgmove", id, it: cl, start: wp, ox: it.x, oy: it.y }; }
+    if (it.t === "img" && inImg(it, wp)) { selImg = it.id; redraw(); return { type: "none", id }; }   // erstes Antippen wählt nur aus
   }
-  selImg = null;
-  return { type: "pan", id, last: toScreen(wp[0], wp[1]) };
+  endImageMode(sel ? "Bild liegt fest" : "");
+  return { type: "none", id };
 }
 function imgMove(wp, sp) {
   const a = act, it = a.it;
@@ -417,8 +430,9 @@ function addImageFile(file, wp) {
     const ctr = wp || toWorld(W / 2, H / 2);
     const it = { t: "img", id: "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), src, x: ctr[0] - w / 2, y: ctr[1] - h / 2, w, h };
     addItem(it);
-    commitText(); state.tool = "image"; selImg = it.id; cv.style.cursor = "move"; syncButtons(); redraw();
-    toast("Bild eingefügt. Mit „Bilder“ verschieben und an den Ecken vergrößern.");
+    commitText(); if (state.tool !== "image") prevTool = state.tool;
+    state.tool = "image"; selImg = it.id; setCursor(); syncButtons(); redraw();
+    toast("Bild verschieben und an den Ecken anpassen. Fertig mit ✓ oder Tippen daneben.");
   };
   im.onerror = () => { URL.revokeObjectURL(url); toast("Das Bild ließ sich nicht öffnen."); };
   im.src = url;
@@ -817,7 +831,7 @@ cv.addEventListener("pointerdown", e => {
     case "hand":
       act = { type: "pan", id: e.pointerId, last: sp }; break;
     case "image":
-      act = imgDown(wp, e.pointerId); if (act.type === "pan") act.last = sp; break;
+      act = imgDown(wp, e.pointerId); break;
   }
   redraw();
 });
@@ -1062,8 +1076,10 @@ WIDTHS.forEach((w, i) => {
   widthsEl.appendChild(b);
 });
 document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => {
-  commitText(); state.tool = b.dataset.tool; if (state.tool !== "eraser") eraserPos = null;
-  cv.style.cursor = state.tool === "hand" ? "grab" : (state.tool === "text" ? "text" : (state.tool === "image" ? "move" : "crosshair"));
+  commitText();
+  if (b.dataset.tool === "image" && state.tool !== "image") prevTool = state.tool;
+  state.tool = b.dataset.tool; if (state.tool !== "eraser") eraserPos = null;
+  setCursor();
   if (state.tool !== "image") selImg = null;
   syncButtons(); redraw();
 });
@@ -1215,7 +1231,9 @@ window.addEventListener("keydown", e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
   if ((e.key === "Delete" || e.key === "Backspace") && state.tool === "image" && selImg) {
-    const sel = imgById(selImg); if (sel) { e.preventDefault(); snapshot(); state.items = state.items.filter(it => it !== sel); selImg = null; dirtyAll(); autosave(); }
+    const sel = imgById(selImg); if (sel) { e.preventDefault(); snapshot(); state.items = state.items.filter(it => it !== sel); dirtyAll(); autosave(); endImageMode("Bild entfernt"); }
+  }
+  if ((e.key === "Enter" || e.key === "Escape") && state.tool === "image") { e.preventDefault(); endImageMode(selImg ? "Bild liegt fest" : "");
   }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); e.shiftKey ? saveAs() : save(); }
 });
