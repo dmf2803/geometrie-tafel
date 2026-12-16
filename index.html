@@ -117,7 +117,7 @@
       <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der weiße Pfeil-Griff über dem Griff macht den Zirkel stufenlos größer oder kleiner (größter Radius 6 bis 30 cm). Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
       <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Nach dem Einfügen ist das Bild ausgewählt: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Mit dem grünen <b>✓</b>, Tippen neben das Bild oder Enter liegt das Bild fest, und das vorherige Werkzeug ist wieder aktiv. Das rote <b>×</b> oder die Entf-Taste entfernt es. Später lässt sich ein Bild mit dem Werkzeug <b>Bilder</b> wieder anpassen: erst antippen, dann ziehen.</li>
       <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
-      <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
+      <li><b>Größe:</b> Das Lineal wird über den weißen Pfeil-Griff rechts unten nach rechts länger oder kürzer und rastet dabei auf ganze Zentimeter ein (5 bis 40 cm). Außerdem über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Einrasten:</b> Lineal und Geodreieck rasten beim Drehen bei 0°, 90°, 180° und 270° ein (bis 3° daneben). Alle anderen Winkel und das Verschieben bleiben stufenlos.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt. Ein zweiter Tipp auf das gewählte Werkzeug wählt es ab. Ohne Werkzeug schiebt ein Finger das Blatt, Abdeckungen lassen sich weiter antippen. Ein Tafelbild über einen Link startet ohne Werkzeug.</li>
       <li><b>Speichern</b> fragt beim ersten Mal nach Ordner und Namen, danach wird in dieselbe Datei gespeichert (wie bei Word). Über <b>▾</b> gibt es „Speichern unter …“ und „Neue Datei“. <b>Öffnen</b> lädt eine gespeicherte Konstruktion. Ein Link mit <b>?tafelbild=Name</b> öffnet ein veröffentlichtes Tafelbild direkt, „Zurück“ holt den vorherigen Stand wieder. <b>Bild</b> speichert ein PNG fürs Arbeitsblatt. Die Tafel merkt sich den letzten Stand auch automatisch.</li>
@@ -197,6 +197,8 @@ const geoLocal = p => rot(p[0] - inst.geo.x, p[1] - inst.geo.y, -inst.geo.ang);
 const geoWorld = (u, v) => { const r = rot(u, v, inst.geo.ang); return [r[0] + inst.geo.x, r[1] + inst.geo.y]; };
 const RULER_PAD = 0.8;
 const rulerKnob = () => [inst.ruler.len + RULER_PAD + 1.3, inst.ruler.wid / 2];
+const RULER_MIN = 5, RULER_MAX = 40;                  // Länge in cm, rastet auf ganze Zentimeter ein
+const rulerGrip = () => { const o = Math.max(px(22), 0.55); return [inst.ruler.len + RULER_PAD + o * 0.4, inst.ruler.wid + o]; };
 const geoKnob = () => [0, -inst.geo.half * 0.7];
 const GEO_MIN = 4, GEO_MAX = 21;                       // halbe Länge in cm (Skala 3 bis 20 cm)
 const geoGripOff = () => Math.max(px(22), 0.55);
@@ -578,6 +580,18 @@ function drawRuler(c) {
   c.strokeStyle = "rgba(75,75,75,.5)"; c.lineWidth = px(1.2);
   const ke = rulerWorld(r.len + RULER_PAD, r.wid / 2); c.beginPath(); c.moveTo(ke[0], ke[1]); c.lineTo(kw[0], kw[1]); c.stroke();
   knob(c, kw[0], kw[1]);
+  // Griff zum Verlängern nach rechts (Pfeile in Längsrichtung)
+  const gq = rulerGrip(), w = rulerWorld(gq[0], gq[1]), rr = Math.max(0.42, px(15));
+  const u = [Math.cos(r.ang), Math.sin(r.ang)], v = [-u[1], u[0]], t = rr * 0.55, hd = rr * 0.28;
+  c.fillStyle = "#fff"; c.strokeStyle = "#5d6670"; c.lineWidth = px(2);
+  c.beginPath(); c.arc(w[0], w[1], rr, 0, 2 * Math.PI); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(w[0] - u[0] * t, w[1] - u[1] * t); c.lineTo(w[0] + u[0] * t, w[1] + u[1] * t);
+  for (const sg of [1, -1]) {
+    const e = [w[0] + sg * u[0] * t, w[1] + sg * u[1] * t];
+    c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd + v[0] * hd, e[1] - sg * u[1] * hd + v[1] * hd);
+    c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd - v[0] * hd, e[1] - sg * u[1] * hd - v[1] * hd);
+  }
+  c.stroke();
 }
 
 function drawGeo(c) {
@@ -827,6 +841,7 @@ function hitInstrument(p) {
   if (inst.ruler.vis) {
     const l = rulerLocal(p), r = inst.ruler;
     if (dist(l, rulerKnob()) < Math.max(px(26), 0.6)) return { k: "ruler", mode: "rotate" };
+    if (dist(l, rulerGrip()) < Math.max(px(20), 0.45)) return { k: "ruler", mode: "rlen" };
     if (l[0] >= -RULER_PAD && l[0] <= r.len + RULER_PAD && l[1] >= 0 && l[1] <= r.wid) return { k: "ruler", mode: "move" };
   }
   return null;
@@ -911,7 +926,7 @@ cv.addEventListener("pointerdown", e => {
   }
   const penLike = state.tool === "pen" || state.tool === "marker" || state.tool === "shape";
   // Zeichnen an einer Kante hat Vorrang vor dem Verschieben (außer am Drehknopf)
-  if (penLike && !(hit && (hit.mode === "rotate" || hit.mode === "scale" || hit.k === "compass"))) {
+  if (penLike && !(hit && (hit.mode === "rotate" || hit.mode === "scale" || hit.mode === "rlen" || hit.k === "compass"))) {
     const ed = nearestEdge(wp);
     if (ed) {
       // Erst einmal frei zeichnen; ob an der Kante entlang gezeichnet wird, entscheidet die Zugrichtung
@@ -982,7 +997,7 @@ cv.addEventListener("pointermove", e => {
       if (e.pointerId !== act.id) return;
       state.view.ox += sp[0] - act.last[0]; state.view.oy += sp[1] - act.last[1]; act.last = sp; dirtyAll(); break;
     }
-    case "move": case "rotate": case "scale": case "csize": case "radius": case "cdraw": case "cturn":
+    case "move": case "rotate": case "scale": case "rlen": case "csize": case "radius": case "cdraw": case "cturn":
       if (e.pointerId !== act.id) return;
       moveInstrument(wp, sp); break;
     case "imgmove": case "imgscale":
@@ -1104,7 +1119,7 @@ function endPointer(e) {
   else if (act.type === "edge" && live) { if (dist(live.p1, live.p2) > px(2)) addItem(live); live = null; }
   else if (act.type === "cdraw" && live) { if (Math.abs(live.a1 - live.a0) > 0.01) addItem(live); live = null; }
   else if (act.type === "erase") { autosave(); }
-  if (["move", "rotate", "scale", "csize", "imgmove", "imgscale", "radius", "cdraw", "cturn"].includes(act.type)) autosave();
+  if (["move", "rotate", "scale", "rlen", "csize", "imgmove", "imgscale", "radius", "cdraw", "cturn"].includes(act.type)) autosave();
   act = null; hud = null; redraw();
 }
 cv.addEventListener("pointerup", endPointer);
@@ -1140,6 +1155,12 @@ function moveInstrument(wp, sp) {
   const a = act;
   if (a.k === "ruler" || a.k === "geo") {
     const o = inst[a.k];
+    if (a.type === "rlen") {
+      const l = rulerLocal(wp), off = Math.max(px(22), 0.55) * 0.4;
+      o.len = Math.max(RULER_MIN, Math.min(RULER_MAX, Math.round(l[0] - RULER_PAD - off)));
+      hud = { x: sp[0], y: sp[1], text: `Lineal ${o.len} cm` };
+      return;
+    }
     if (a.type === "scale") {
       const l = geoLocal(wp);
       o.half = Math.max(GEO_MIN, Math.min(GEO_MAX, Math.hypot(l[0], l[1]) - geoGripOff()));
