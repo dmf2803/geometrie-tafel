@@ -118,7 +118,7 @@
       <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Nach dem Einfügen ist das Bild ausgewählt: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Mit dem grünen <b>✓</b>, Tippen neben das Bild oder Enter liegt das Bild fest, und das vorherige Werkzeug ist wieder aktiv. Das rote <b>×</b> oder die Entf-Taste entfernt es. Später lässt sich ein Bild mit dem Werkzeug <b>Bilder</b> wieder anpassen: erst antippen, dann ziehen.</li>
       <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
       <li><b>Größe:</b> Über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
-      <li><b>Nichts rastet ein</b> – alle Werkzeuge bewegen sich stufenlos. Für genaues Anlegen einfach vergrößern.</li>
+      <li><b>Einrasten:</b> Lineal und Geodreieck rasten beim Drehen bei 0°, 90°, 180° und 270° ein (bis 3° daneben). Alle anderen Winkel und das Verschieben bleiben stufenlos.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt. Ein zweiter Tipp auf das gewählte Werkzeug wählt es ab. Ohne Werkzeug schiebt ein Finger das Blatt, Abdeckungen lassen sich weiter antippen. Ein Tafelbild über einen Link startet ohne Werkzeug.</li>
       <li><b>Speichern</b> fragt beim ersten Mal nach Ordner und Namen, danach wird in dieselbe Datei gespeichert (wie bei Word). Über <b>▾</b> gibt es „Speichern unter …“ und „Neue Datei“. <b>Öffnen</b> lädt eine gespeicherte Konstruktion. Ein Link mit <b>?tafelbild=Name</b> öffnet ein veröffentlichtes Tafelbild direkt, „Zurück“ holt den vorherigen Stand wieder. <b>Bild</b> speichert ein PNG fürs Arbeitsblatt. Die Tafel merkt sich den letzten Stand auch automatisch.</li>
       <li>Tastatur: <b>Strg+Z</b> rückgängig, <b>Strg+Y</b> wiederholen, <b>Strg+S</b> speichern, <b>Strg+Umschalt+S</b> speichern unter.</li>
@@ -179,6 +179,9 @@ function project(p, a, b) {
   return [a[0] + t * dx, a[1] + t * dy];
 }
 const normAng = a => { while (a <= -Math.PI) a += 2 * Math.PI; while (a > Math.PI) a -= 2 * Math.PI; return a; };
+// Lineal und Geodreieck rasten bei 0°, 90°, 180° und 270° ein (Fangbereich ±3°)
+const SNAP = 3 * Math.PI / 180;
+const snapAng = a => { const q = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); return Math.abs(a - q) < SNAP ? q : a; };
 const deg = a => { let d = (-a * 180 / Math.PI) % 360; if (d < 0) d += 360; return d; };
 
 function toast(msg) {
@@ -1146,7 +1149,7 @@ function moveInstrument(wp, sp) {
     if (a.type === "move") { o.x = a.orig.x + wp[0] - a.start[0]; o.y = a.orig.y + wp[1] - a.start[1]; }
     else {
       const ang = Math.atan2(wp[1] - o.y, wp[0] - o.x);
-      o.ang = a.orig.ang + normAng(ang - a.grabAng);
+      o.ang = snapAng(a.orig.ang + normAng(ang - a.grabAng));
       hud = { x: sp[0], y: sp[1], text: `${Math.round(deg(o.ang) * 10) / 10}°`.replace(".", ",") };
     }
     return;
@@ -1192,7 +1195,7 @@ function twoFingerMove() {
   const a = act; const s1 = pointers.get(a.ids[0]), s2 = pointers.get(a.ids[1]);
   if (!s1 || !s2) return;
   const p1 = toWorld(...s1), p2 = toWorld(...s2), o = inst[a.k];
-  const d = normAng(Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) - a.ang0);
+  const d = snapAng(a.orig.ang + normAng(Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) - a.ang0)) - a.orig.ang;
   const mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
   const rel = rot(a.orig.x - a.mid0[0], a.orig.y - a.mid0[1], d);
   o.x = mid[0] + rel[0]; o.y = mid[1] + rel[1]; o.ang = a.orig.ang + d;
