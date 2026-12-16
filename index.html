@@ -81,6 +81,7 @@
     <div class="dd"><button class="t" data-inst="ruler" title="Lineal ein-/ausblenden"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg>Lineal</button><button class="ddbtn" data-dd="ruler" title="Größe wählen">▾</button></div>
     <div class="dd"><button class="t" data-inst="geo" title="Geodreieck ein-/ausblenden"><svg viewBox="0 0 24 24"><path d="M2 19h20L12 7z"/><path d="M8 19a4 4 0 0 1 8 0"/></svg>Geodreieck</button><button class="ddbtn" data-dd="geo" title="Größe wählen">▾</button></div>
     <div class="dd"><button class="t" data-inst="compass" title="Zirkel ein-/ausblenden"><svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="1.6"/><path d="M11 5.5L6 20M13 5.5L18 20M16 15l3 1"/></svg>Zirkel</button><button class="ddbtn" data-dd="compass" title="Größe wählen">▾</button></div>
+    <button class="t" id="snapBtn" title="Einrasten ein/aus: Nullpunkt von Lineal und Geodreieck und die Zirkelnadel springen auf das nächste Kästchenkreuz"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18M8 3v18M16 3v18" stroke-dasharray="2 2"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/></svg>Einrasten</button>
   </div>
   <div class="grp">
     <button class="t on" id="gridBtn" title="Karo ein/aus"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Karo</button>
@@ -112,13 +113,13 @@
     <h2>So funktioniert die Tafel</h2>
     <ul>
       <li><b>Lineal / Geodreieck:</b> In der Mitte anfassen und verschieben. Am <b>orangen Knopf</b> drehen – gedreht wird um den Nullpunkt. Das Geodreieck hat wie im Unterricht zwei Gradskalen: außen von rechts gelesen, im gelben Innenkreis von links gelesen. Mit zwei Fingern lässt sich beides auch gleichzeitig drehen und verschieben. Die weißen Pfeil-Griffe an den Ecken des Geodreiecks nach außen oder innen ziehen ändert seine Größe stufenlos (Skala 3 bis 20 cm). Die Zentimeter bleiben dabei echte Zentimeter, Schrift und Striche wachsen mit.</li>
-      <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
+      <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Du kannst irgendwo an der Kante ansetzen, auch in der Mitte. Hin und her ziehen verlängert die Linie <b>in beide Richtungen</b>, zurückziehen verkürzt sie nicht. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
       <li><b>Form (Freihand in Form):</b> Mit dem Werkzeug <b>Form</b> skizzieren. Beim Loslassen wird die Skizze zu einer geraden Strecke, einem Dreieck, einem Viereck oder einem Kreis. Fast rechte Winkel werden zu rechten Winkeln, fast waagerechte Seiten werden waagerecht. Wird nichts erkannt, bleibt die Freihandlinie. „Zurück“ nimmt die Form wieder weg.</li>
       <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der weiße Pfeil-Griff über dem Griff macht den Zirkel stufenlos größer oder kleiner (größter Radius 6 bis 30 cm). Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
       <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Nach dem Einfügen ist das Bild ausgewählt: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Mit dem grünen <b>✓</b>, Tippen neben das Bild oder Enter liegt das Bild fest, und das vorherige Werkzeug ist wieder aktiv. Das rote <b>×</b> oder die Entf-Taste entfernt es. Später lässt sich ein Bild mit dem Werkzeug <b>Bilder</b> wieder anpassen: erst antippen, dann ziehen.</li>
       <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
       <li><b>Größe:</b> Das Lineal wird über den weißen Pfeil-Griff rechts unten nach rechts länger oder kürzer und rastet dabei auf ganze Zentimeter ein (5 bis 40 cm). Außerdem über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
-      <li><b>Einrasten:</b> Lineal und Geodreieck rasten beim Drehen bei 0°, 90°, 180° und 270° ein (bis 3° daneben). Alle anderen Winkel und das Verschieben bleiben stufenlos.</li>
+      <li><b>Einrasten:</b> Lineal und Geodreieck rasten beim Drehen bei 0°, 90°, 180° und 270° ein (bis 3° daneben). Ist der Knopf <b>Einrasten</b> eingeschaltet, springen außerdem der Nullpunkt von Lineal und Geodreieck und die Zirkelnadel beim Verschieben auf das nächste Kästchenkreuz. Ist er ausgeschaltet, bleibt das Verschieben stufenlos. Die Tafel merkt sich die Einstellung.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt. Ein zweiter Tipp auf das gewählte Werkzeug wählt es ab. Ohne Werkzeug schiebt ein Finger das Blatt, Abdeckungen lassen sich weiter antippen. Ein Tafelbild über einen Link startet ohne Werkzeug.</li>
       <li><b>Speichern</b> fragt beim ersten Mal nach Ordner und Namen, danach wird in dieselbe Datei gespeichert (wie bei Word). Über <b>▾</b> gibt es „Speichern unter …“ und „Neue Datei“. <b>Öffnen</b> lädt eine gespeicherte Konstruktion. Ein Link mit <b>?tafelbild=Name</b> öffnet ein veröffentlichtes Tafelbild direkt, „Zurück“ holt den vorherigen Stand wieder. <b>Bild</b> speichert ein PNG fürs Arbeitsblatt. Die Tafel merkt sich den letzten Stand auch automatisch.</li>
       <li>Tastatur: <b>Strg+Z</b> rückgängig, <b>Strg+Y</b> wiederholen, <b>Strg+S</b> speichern, <b>Strg+Umschalt+S</b> speichern unter.</li>
@@ -177,6 +178,20 @@ function project(p, a, b) {
   let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L;
   t = Math.max(0, Math.min(1, t));
   return [a[0] + t * dx, a[1] + t * dy];
+}
+function projT(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+  return Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
+}
+const lerpE = (e, t) => [e[0][0] + t * (e[1][0] - e[0][0]), e[0][1] + t * (e[1][1] - e[0][1])];
+// Einrasten: Nullpunkt von Lineal und Geodreieck und die Zirkelnadel springen auf das nächste Kästchenkreuz (seit v13)
+let snapOn = false;
+try { snapOn = localStorage.getItem("gt-snap") === "1"; } catch (e) {}
+const snapV = v => Math.round(v / KARO) * KARO;
+function snapInst(k) {
+  if (!snapOn || !inst[k] || !inst[k].vis) return;
+  const o = inst[k];
+  if (k === "compass") { o.cx = snapV(o.cx); o.cy = snapV(o.cy); } else { o.x = snapV(o.x); o.y = snapV(o.y); }
 }
 const normAng = a => { while (a <= -Math.PI) a += 2 * Math.PI; while (a > Math.PI) a -= 2 * Math.PI; return a; };
 // Lineal und Geodreieck rasten bei 0°, 90°, 180° und 270° ein (Fangbereich ±3°)
@@ -972,9 +987,10 @@ cv.addEventListener("pointermove", e => {
           const along = Math.abs(d[0] * ev[0] + d[1] * ev[1]) / (dl * el);
           act.decided = true;
           if (along > 0.85) {   // entlang der Kante gezogen -> exakte Linie an der Kante
-            const a0 = project(act.start, act.edge[0], act.edge[1]);
-            live = { t: "line", c: live.c, w: live.w, a: live.a, p1: a0, p2: project(wp, act.edge[0], act.edge[1]) };
-            act = { type: "edge", id: act.id, edge: act.edge };
+            // Linie wächst in beide Richtungen: hin und her ziehen verlängert sie an beiden Enden (seit v13)
+            const t0 = projT(act.start, act.edge[0], act.edge[1]), t1 = projT(wp, act.edge[0], act.edge[1]);
+            act = { type: "edge", id: act.id, edge: act.edge, lo: Math.min(t0, t1), hi: Math.max(t0, t1) };
+            live = { t: "line", c: live.c, w: live.w, a: live.a, p1: lerpE(act.edge, act.lo), p2: lerpE(act.edge, act.hi) };
             break;
           }
         }
@@ -991,7 +1007,9 @@ cv.addEventListener("pointermove", e => {
     }
     case "edge":
       if (e.pointerId !== act.id) return;
-      live.p2 = project(wp, act.edge[0], act.edge[1]); break;
+      { const t = projT(wp, act.edge[0], act.edge[1]); act.lo = Math.min(act.lo, t); act.hi = Math.max(act.hi, t);
+        live.p1 = lerpE(act.edge, act.lo); live.p2 = lerpE(act.edge, act.hi); }
+      break;
     case "erase": if (e.pointerId === act.id) eraseAt(wp); break;
     case "pan": {
       if (e.pointerId !== act.id) return;
@@ -1105,6 +1123,7 @@ function endPointer(e) {
   pointers.delete(e.pointerId);
   if (!act) return;
   if (act.type === "two" || act.type === "pinch") {
+    if (act.type === "two") snapInst(act.k);
     if (pointers.size === 0) act = null;
     else act = { type: "none", id: [...pointers.keys()][0] };
     hud = null; redraw(); autosave(); return;
@@ -1167,7 +1186,7 @@ function moveInstrument(wp, sp) {
       hud = { x: sp[0], y: sp[1], text: `Skala ${(o.half - 1).toFixed(1).replace(".", ",")} cm` };
       return;
     }
-    if (a.type === "move") { o.x = a.orig.x + wp[0] - a.start[0]; o.y = a.orig.y + wp[1] - a.start[1]; }
+    if (a.type === "move") { o.x = a.orig.x + wp[0] - a.start[0]; o.y = a.orig.y + wp[1] - a.start[1]; snapInst(a.k); }
     else {
       const ang = Math.atan2(wp[1] - o.y, wp[0] - o.x);
       o.ang = snapAng(a.orig.ang + normAng(ang - a.grabAng));
@@ -1176,7 +1195,7 @@ function moveInstrument(wp, sp) {
     return;
   }
   const cp = inst.compass;
-  if (a.type === "move") { cp.cx = a.orig.cx + wp[0] - a.start[0]; cp.cy = a.orig.cy + wp[1] - a.start[1]; }
+  if (a.type === "move") { cp.cx = a.orig.cx + wp[0] - a.start[0]; cp.cy = a.orig.cy + wp[1] - a.start[1]; snapInst("compass"); }
   else if (a.type === "csize") {
     // Abstand des Zeigers vom Mittelpunkt zwischen Nadel und Bleistift ergibt die Beinlänge
     const d = (wp[0] - a.mid[0]) * a.n[0] + (wp[1] - a.mid[1]) * a.n[1];
@@ -1318,6 +1337,7 @@ document.querySelectorAll("[data-inst]").forEach(b => b.onclick = () => {
     if (k === "ruler") { o.x = c[0] - o.len / 2; o.y = c[1] + vh * 0.22; o.ang = 0; }
     if (k === "geo") { o.x = c[0] + vw * 0.18; o.y = c[1] + 1; o.ang = 0; }
     if (k === "compass") { o.cx = c[0] - vw * 0.25; o.cy = c[1] + Math.min(3, vh * 0.18); o.r = 4; o.th = 0; }
+    snapInst(k);
   }
   syncButtons(); redraw(); autosave();
 });
@@ -1387,9 +1407,16 @@ function syncButtons() {
   document.querySelectorAll("#colors .c").forEach(b => b.classList.toggle("on", b.dataset.color === state.color));
   document.querySelectorAll("#widths .w").forEach(b => b.classList.toggle("on", +b.dataset.width === state.width));
   document.getElementById("gridBtn").classList.toggle("on", state.grid);
+  document.getElementById("snapBtn").classList.toggle("on", snapOn);
   updateZoomLabel();
 }
 document.getElementById("gridBtn").onclick = () => { state.grid = !state.grid; syncButtons(); dirtyAll(); autosave(); };
+document.getElementById("snapBtn").onclick = () => {
+  snapOn = !snapOn; try { localStorage.setItem("gt-snap", snapOn ? "1" : "0"); } catch (e) {}
+  if (snapOn) { snapInst("ruler"); snapInst("geo"); snapInst("compass"); autosave(); }
+  toast(snapOn ? "Einrasten an: Werkzeuge springen auf Kästchenkreuze" : "Einrasten aus: Werkzeuge bewegen sich stufenlos");
+  syncButtons(); redraw();
+};
 document.getElementById("zoomIn").onclick = () => zoomAt(1.25, W / 2, H / 2);
 document.getElementById("zoomOut").onclick = () => zoomAt(1 / 1.25, W / 2, H / 2);
 document.getElementById("undo").onclick = undo;
