@@ -117,7 +117,7 @@
       <li><b>Form (Freihand in Form):</b> Mit dem Werkzeug <b>Form</b> skizzieren. Beim Loslassen wird die Skizze zu einer geraden Strecke, einem Dreieck, einem Viereck oder einem Kreis. Fast rechte Winkel werden zu rechten Winkeln, fast waagerechte Seiten werden waagerecht. Wird nichts erkannt, bleibt die Freihandlinie. „Zurück“ nimmt die Form wieder weg.</li>
       <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der weiße Pfeil-Griff über dem Griff macht den Zirkel stufenlos größer oder kleiner (größter Radius 6 bis 30 cm). Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
       <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Nach dem Einfügen ist das Bild ausgewählt: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Mit dem grünen <b>✓</b>, Tippen neben das Bild oder Enter liegt das Bild fest, und das vorherige Werkzeug ist wieder aktiv. Das rote <b>×</b> oder die Entf-Taste entfernt es. Später lässt sich ein Bild mit dem Werkzeug <b>Bilder</b> wieder anpassen: erst antippen, dann ziehen.</li>
-      <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
+      <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Hat ein Tafelbild einen Folienrahmen (z. B. die ganze Folie mit Rechnung links), speichert <b>PDF</b> die ganze Folie im Folienformat. Damit lässt sich in OneNote der Ausdruck der Folie ersetzen. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
       <li><b>Größe:</b> Das Lineal wird über den weißen Pfeil-Griff rechts unten nach rechts länger oder kürzer und rastet dabei auf ganze Zentimeter ein (5 bis 40 cm). Außerdem über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
       <li><b>Einrasten:</b> Lineal und Geodreieck rasten beim Drehen bei 0°, 90°, 180° und 270° ein (bis 3° daneben). Ist der Knopf <b>Einrasten</b> eingeschaltet, springen außerdem der Nullpunkt von Lineal und Geodreieck und die Zirkelnadel beim Verschieben auf das nächste Kästchenkreuz. Ist er ausgeschaltet, bleibt das Verschieben stufenlos. Die Tafel merkt sich die Einstellung.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt. Ein zweiter Tipp auf das gewählte Werkzeug wählt es ab. Ohne Werkzeug schiebt ein Finger das Blatt, Abdeckungen lassen sich weiter antippen. Ein Tafelbild über einen Link startet ohne Werkzeug.</li>
@@ -151,6 +151,7 @@ const state = {
   view: { s: BASE_SCALE, ox: 0, oy: 0 },
   items: [],
   pages: 0,                        // Anzahl A4-Seiten (quer) für Tafelbilder und PDF
+  frame: null,                     // seit v16: Exportrahmen eines Tafelbilds {x, y, w, h} in cm, z. B. eine ganze Folie 16:9 um die A4-Seite
 };
 let undoStack = [], redoStack = [];
 
@@ -265,7 +266,7 @@ function addItem(it) { snapshot(); state.items = state.items.concat([it]); dirty
 
 function serialize() {
   return JSON.stringify({ app: "Geometrie-Tafel", version: 1, items: state.items,
-    view: state.view, grid: state.grid, pages: state.pages, inst }, null, 0);
+    view: state.view, grid: state.grid, pages: state.pages, frame: state.frame, inst }, null, 0);
 }
 function restore(data) {
   if (!data || !Array.isArray(data.items)) throw new Error("ungültig");
@@ -273,6 +274,7 @@ function restore(data) {
   if (data.view) Object.assign(state.view, data.view);
   if (typeof data.grid === "boolean") state.grid = data.grid;
   state.pages = Number.isInteger(data.pages) ? data.pages : 0;
+  const f = data.frame; state.frame = f && [f.x, f.y, f.w, f.h].every(Number.isFinite) && f.w > 0 && f.h > 0 ? { x: f.x, y: f.y, w: f.w, h: f.h } : null;
   if (data.inst) for (const k of Object.keys(inst)) if (data.inst[k]) Object.assign(inst[k], data.inst[k]);
   syncButtons(); dirtyAll();
 }
@@ -468,9 +470,12 @@ function addImageFile(file, wp) {
 // ------------------------------------------------------------------ A4-Seiten (quer), Abdeckungen, PDF
 const PAGE_W = 29.7, PAGE_H = 21, PAGE_GAP = 2;
 const pageOrigin = i => [0, i * (PAGE_H + PAGE_GAP)];
+// Exportbereich einer Seite: die A4-Seite oder (seit v16) der Folienrahmen des Tafelbilds um sie herum
+const pageRect = i => { const o = pageOrigin(i), f = state.frame;
+  return f ? [o[0] + f.x, o[1] + f.y, f.w, f.h] : [o[0], o[1], PAGE_W, PAGE_H]; };
 function goPage(i) {
-  const o = pageOrigin(i), s = Math.min(W / (PAGE_W + 1.2), H / (PAGE_H + 1.2));
-  state.view.s = s; state.view.ox = W / 2 - (o[0] + PAGE_W / 2) * s; state.view.oy = H / 2 - (o[1] + PAGE_H / 2) * s;
+  const [rx, ry, rw, rh] = pageRect(i), s = Math.min(W / (rw + 1.2), H / (rh + 1.2));
+  state.view.s = s; state.view.ox = W / 2 - (rx + rw / 2) * s; state.view.oy = H / 2 - (ry + rh / 2) * s;
   updateZoomLabel(); dirtyAll(); autosave();
 }
 function drawPageFrames(c) {
@@ -481,7 +486,9 @@ function drawPageFrames(c) {
     c.strokeStyle = "rgba(29,35,43,.55)"; c.lineWidth = px(1.5); c.setLineDash([]);
     c.strokeRect(o[0], o[1], PAGE_W, PAGE_H);
     c.fillStyle = "rgba(29,35,43,.6)"; c.font = `600 ${px(13)}px "Segoe UI", system-ui, sans-serif`; c.textBaseline = "bottom";
-    c.fillText(`Seite ${i + 1} (A4 quer)`, o[0], o[1] - px(4));
+    if (state.frame) { const r = pageRect(i); c.strokeStyle = "rgba(29,35,43,.35)"; c.strokeRect(r[0], r[1], r[2], r[3]);
+      c.fillText(`Seite ${i + 1} (ganze Folie für OneNote)`, r[0], r[1] - px(4)); }
+    else c.fillText(`Seite ${i + 1} (A4 quer)`, o[0], o[1] - px(4));
   }
   // ausgeblendete Abdeckungen als gestrichelter Umriss, damit man sie wieder antippen kann
   c.setLineDash([px(5), px(4)]); c.strokeStyle = "rgba(29,35,43,.35)"; c.lineWidth = px(1.2);
@@ -497,15 +504,15 @@ function toggleCover(it) {
 async function renderPage(i, ppcm) {
   const imgs = state.items.filter(it => it.t === "img" && !it.hidden).map(it => getImg(it.src));
   await Promise.all(imgs.map(im => im.decode ? im.decode().catch(() => {}) : null));
-  const o = pageOrigin(i), c = document.createElement("canvas");
-  c.width = Math.round(PAGE_W * ppcm); c.height = Math.round(PAGE_H * ppcm);
+  const [rx, ry, rw, rh] = pageRect(i), c = document.createElement("canvas");
+  c.width = Math.round(rw * ppcm); c.height = Math.round(rh * ppcm);
   const g = c.getContext("2d");
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
-  g.setTransform(ppcm, 0, 0, ppcm, -o[0] * ppcm, -o[1] * ppcm);
-  if (state.grid) {
+  g.setTransform(ppcm, 0, 0, ppcm, -rx * ppcm, -ry * ppcm);
+  if (state.grid) {   // Karo auf dem Kästchenraster der Tafel
     g.strokeStyle = "#b9cfe6"; g.lineWidth = 0.02; g.beginPath();
-    for (let x = o[0]; x <= o[0] + PAGE_W + 1e-6; x += KARO) { g.moveTo(x, o[1]); g.lineTo(x, o[1] + PAGE_H); }
-    for (let y = o[1]; y <= o[1] + PAGE_H + 1e-6; y += KARO) { g.moveTo(o[0], y); g.lineTo(o[0] + PAGE_W, y); }
+    for (let x = Math.ceil(rx / KARO - 1e-9) * KARO; x <= rx + rw + 1e-6; x += KARO) { g.moveTo(x, ry); g.lineTo(x, ry + rh); }
+    for (let y = Math.ceil(ry / KARO - 1e-9) * KARO; y <= ry + rh + 1e-6; y += KARO) { g.moveTo(rx, y); g.lineTo(rx + rw, y); }
     g.stroke();
   }
   for (const it of state.items) if (it.t === "img") drawItem(g, it);
@@ -516,11 +523,13 @@ function pdfFromJpegs(pages) {
   const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
   const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
   const obj = (id, body) => { offs[id] = len; push(`${id} 0 obj\n`); body(); push("\nendobj\n"); };
-  const PW = 841.89, PH = 595.28, n = pages.length;
+  const n = pages.length;
   push("%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n");
   obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
   obj(2, () => push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] /Count ${n} >>`));
   pages.forEach((pg, i) => {
+    // A4 quer, bei einem Folienrahmen (seit v16) Folienformat 960 pt breit wie die Tafelbilder in Word
+    const PW = pg.slide ? 960 : 841.89, PH = pg.slide ? +(960 * pg.h / pg.w).toFixed(2) : 595.28;
     const pid = 3 + i * 3, cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im${i} Do Q`;
     obj(pid, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im${i} ${pid + 2} 0 R >> >> /Contents ${pid + 1} 0 R >>`));
     obj(pid + 1, () => push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
@@ -537,7 +546,7 @@ async function buildPdf() {
   for (let i = 0; i < state.pages; i++) {
     const c = await renderPage(i, 300 / 2.54);                         // 300 dpi
     const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
-    pages.push({ bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height });
+    pages.push({ bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height, slide: !!state.frame });
   }
   return pdfFromJpegs(pages);
 }
@@ -1424,7 +1433,7 @@ document.getElementById("redo").onclick = redo;
 function newFile() {
   if ((state.items.length || state.pages) && !confirm("Die ganze Tafel löschen und neu beginnen?\n(Mit „Zurück“ lässt sich das rückgängig machen.)")) return;
   if (state.items.length) { snapshot(); state.items = []; }
-  state.pages = 0; selImg = null; dirtyAll(); autosave();   // auch die A4-Seitenrahmen entfernen
+  state.pages = 0; state.frame = null; selImg = null; dirtyAll(); autosave();   // auch die A4-Seitenrahmen entfernen
   fileHandle = null; linkName = null; showFileName();   // nächstes "Speichern" fragt wieder nach dem Namen
 }
 document.getElementById("clear").onclick = newFile;
