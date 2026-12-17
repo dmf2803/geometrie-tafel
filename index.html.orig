@@ -1,0 +1,1567 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Geometrie-Tafel</title>
+<style>
+  :root {
+    --bar: #f4f5f7; --line: #d6d9de; --ink: #1d232b; --muted: #6b7380;
+    --accent: #e8730c; --accent-soft: #fde8d4; --btn: 54px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; font-family: "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #fff; }
+  body { display: flex; flex-direction: column; user-select: none; -webkit-user-select: none; }
+  #bar {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px 8px;
+    background: var(--bar); border-bottom: 1px solid var(--line); flex: 0 0 auto; z-index: 5;
+  }
+  .grp { display: flex; align-items: center; gap: 4px; padding-right: 8px; margin-right: 2px; border-right: 1px solid var(--line); }
+  .grp:last-child { border-right: 0; }
+  button.t {
+    width: var(--btn); height: var(--btn); border: 1px solid transparent; border-radius: 10px; background: transparent;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+    color: var(--ink); font: 600 10.5px "Segoe UI", system-ui, sans-serif; padding: 2px; touch-action: manipulation;
+  }
+  button.t svg { width: 26px; height: 26px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  button.t:hover { background: #e9ebee; }
+  button.t.on { background: var(--accent-soft); border-color: var(--accent); color: #8a3e00; }
+  button.c { width: 38px; height: 38px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; touch-action: manipulation; }
+  button.c.on { box-shadow: 0 0 0 3px var(--ink); }
+  button.w { width: 40px; height: 40px; border-radius: 10px; border: 1px solid transparent; background: transparent; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation; }
+  button.w span { display: block; border-radius: 50%; background: var(--ink); }
+  button.w.on { background: var(--accent-soft); border-color: var(--accent); }
+  .dd { display: flex; align-items: stretch; }
+  .dd button.t { width: 64px; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+  .ddbtn { width: 24px; border: 1px solid transparent; border-left: 1px solid var(--line); background: transparent; border-radius: 0 10px 10px 0;
+    cursor: pointer; font-size: 14px; color: var(--muted); padding: 0; touch-action: manipulation; }
+  .ddbtn:hover, .ddbtn.open { background: #e9ebee; color: var(--ink); }
+  #ddmenu { position: fixed; display: none; z-index: 20; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    box-shadow: 0 10px 28px rgba(0,0,0,.16); padding: 6px; min-width: 170px; }
+  #ddmenu .hd { font: 600 12px "Segoe UI", system-ui, sans-serif; color: var(--muted); padding: 6px 10px 4px; }
+  #ddmenu button { display: flex; align-items: center; gap: 10px; width: 100%; height: 46px; border: 0; background: transparent; border-radius: 8px;
+    font: 500 16px "Segoe UI", system-ui, sans-serif; color: var(--ink); padding: 0 12px; cursor: pointer; text-align: left; touch-action: manipulation; }
+  #ddmenu button:hover { background: #f1f2f4; }
+  #ddmenu button.on { background: var(--accent-soft); color: #8a3e00; font-weight: 600; }
+  #ddmenu button .ck { width: 16px; }
+  #wrap { position: relative; flex: 1 1 auto; overflow: hidden; }
+  #cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  #txt {
+    position: absolute; display: none; min-width: 120px; padding: 2px 4px; border: 2px dashed var(--accent);
+    background: rgba(255,255,255,.85); outline: none; font-family: "Segoe UI", system-ui, sans-serif; resize: none; overflow: hidden; white-space: pre;
+  }
+  #zoomlbl { min-width: 48px; text-align: center; font: 600 13px "Segoe UI", system-ui, sans-serif; color: var(--muted); }
+  #help {
+    position: absolute; right: 16px; top: 16px; width: min(460px, calc(100% - 32px)); background: #fff; border: 1px solid var(--line);
+    border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.15); padding: 18px 20px; font-size: 15px; line-height: 1.45; display: none; z-index: 6;
+  }
+  #help h2 { margin: 0 0 8px; font-size: 18px; }
+  #help ul { margin: 6px 0 0; padding-left: 20px; }
+  #help li { margin: 4px 0; }
+  #help .close { float: right; border: 0; background: #eef0f2; border-radius: 8px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+  #toast { position: absolute; left: 50%; bottom: 20px; transform: translateX(-50%); background: rgba(29,35,43,.9); color: #fff; padding: 8px 16px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="bar">
+  <div class="grp">
+    <button class="t on" data-tool="pen" title="Stift"><svg viewBox="0 0 24 24"><path d="M4 20l4-1 11-11-3-3L5 16l-1 4z"/><path d="M14 6l3 3"/></svg>Stift</button>
+    <button class="t" data-tool="shape" title="Freihand in Form: Skizze wird zu Strecke, Dreieck, Viereck oder Kreis"><svg viewBox="0 0 24 24"><path d="M4 19c2-5 5-11 8-14 1 3 5 9 8 14z" stroke-dasharray="2.5 2"/><path d="M4 19h16"/></svg>Form</button>
+    <button class="t" data-tool="marker" title="Textmarker"><svg viewBox="0 0 24 24"><path d="M9 15l-3 5h6l1-2"/><path d="M8 14l8-10 4 3-8 10z"/></svg>Marker</button>
+    <button class="t" data-tool="eraser" title="Radierer"><svg viewBox="0 0 24 24"><path d="M3 17l9-9 7 7-5 5H8z"/><path d="M8 20h12"/></svg>Radierer</button>
+    <button class="t" data-tool="text" title="Text"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M9 19h6"/></svg>Text</button>
+    <button class="t" data-tool="point" title="Punkt markieren"><svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg>Punkt</button>
+    <button class="t" id="imgIns" title="Bild einfügen (auch per Drag &amp; Drop oder Strg+V)"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="1.5"/><circle cx="8" cy="10.5" r="1.4"/><path d="M17 15l-4-4-7 7"/><path d="M20 3v6M17 6h6"/></svg>Einfügen</button>
+    <button class="t" data-tool="image" title="Bilder verschieben, vergrößern oder entfernen"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5" stroke-dasharray="3 2"/><path d="M15 15l5 5M20 15v5h-5"/></svg>Bilder</button>
+    <input type="file" id="imgFile" accept="image/*" hidden>
+  </div>
+  <div class="grp" id="colors"></div>
+  <div class="grp" id="widths"></div>
+  <div class="grp">
+    <div class="dd"><button class="t" data-inst="ruler" title="Lineal ein-/ausblenden"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="20" height="8" rx="1"/><path d="M6 8v3M10 8v4M14 8v3M18 8v4"/></svg>Lineal</button><button class="ddbtn" data-dd="ruler" title="Größe wählen">▾</button></div>
+    <div class="dd"><button class="t" data-inst="geo" title="Geodreieck ein-/ausblenden"><svg viewBox="0 0 24 24"><path d="M2 19h20L12 7z"/><path d="M8 19a4 4 0 0 1 8 0"/></svg>Geodreieck</button><button class="ddbtn" data-dd="geo" title="Größe wählen">▾</button></div>
+    <div class="dd"><button class="t" data-inst="compass" title="Zirkel ein-/ausblenden"><svg viewBox="0 0 24 24"><circle cx="12" cy="4" r="1.6"/><path d="M11 5.5L6 20M13 5.5L18 20M16 15l3 1"/></svg>Zirkel</button><button class="ddbtn" data-dd="compass" title="Größe wählen">▾</button></div>
+    <button class="t" id="snapBtn" title="Einrasten ein/aus: Nullpunkt von Lineal und Geodreieck und die Zirkelnadel springen auf das nächste Kästchenkreuz"><svg viewBox="0 0 24 24"><path d="M3 8h18M3 16h18M8 3v18M16 3v18" stroke-dasharray="2 2"/><circle cx="16" cy="16" r="2.6" fill="currentColor"/></svg>Einrasten</button>
+  </div>
+  <div class="grp">
+    <button class="t on" id="gridBtn" title="Karo ein/aus"><svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zM3 9h18M3 15h18M9 3v18M15 3v18"/></svg>Karo</button>
+    <button class="t" id="zoomOut" title="Verkleinern"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6"/></svg>Kleiner</button>
+    <span id="zoomlbl">100 %</span>
+    <button class="t" id="zoomIn" title="Vergrößern"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6"/><path d="M15 15l5 5M7 10h6M10 7v6"/></svg>Größer</button>
+    <button class="t" data-tool="hand" title="Blatt verschieben"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4.5a1.5 1.5 0 0 1 3 0V11M14 10V5.5a1.5 1.5 0 0 1 3 0V13c0 4-2.5 7-6 7-3 0-4.5-1.5-6-4l-1.5-3a1.5 1.5 0 0 1 2.6-1.5L8 13"/></svg>Schieben</button>
+  </div>
+  <div class="grp">
+    <button class="t" id="undo" title="Rückgängig (Strg+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg>Zurück</button>
+    <button class="t" id="redo" title="Wiederholen (Strg+Y)"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg>Vor</button>
+    <button class="t" id="clear" title="Alles löschen"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Leeren</button>
+  </div>
+  <div class="grp">
+    <div class="dd"><button class="t" id="save" title="Konstruktion speichern (Strg+S)"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5z"/><path d="M8 4v5h7V4M8 20v-6h8v6"/></svg>Speichern</button><button class="ddbtn" data-dd="save" title="Speichern unter …">▾</button></div>
+    <button class="t" id="open" title="Konstruktion öffnen"><svg viewBox="0 0 24 24"><path d="M3 7h6l2 2h10v10H3z"/></svg>Öffnen</button>
+    <div class="dd"><button class="t" id="pdf" title="A4-Seiten (quer) als PDF speichern, z. B. für OneNote"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4"/><path d="M9 13h6M9 16h6M9 10h3"/></svg>PDF</button><button class="ddbtn" data-dd="pages" title="A4-Seiten">▾</button></div>
+    <button class="t" id="png" title="Als Bild speichern"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/></svg>Bild</button>
+    <button class="t" id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Vollbild</button>
+    <button class="t" id="helpBtn" title="Hilfe"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01"/></svg>Hilfe</button>
+  </div>
+</div>
+<div id="ddmenu"></div>
+<div id="wrap">
+  <canvas id="cv"></canvas>
+  <textarea id="txt" rows="1" spellcheck="false"></textarea>
+  <div id="help">
+    <button class="close" id="helpClose">Schließen</button>
+    <h2>So funktioniert die Tafel</h2>
+    <ul>
+      <li><b>Lineal / Geodreieck:</b> In der Mitte anfassen und verschieben. Am <b>orangen Knopf</b> drehen – gedreht wird um den Nullpunkt. Das Geodreieck hat wie im Unterricht zwei Gradskalen: außen von rechts gelesen, im gelben Innenkreis von links gelesen. Mit zwei Fingern lässt sich beides auch gleichzeitig drehen und verschieben. Die weißen Pfeil-Griffe an den Ecken des Geodreiecks nach außen oder innen ziehen ändert seine Größe stufenlos (Skala 3 bis 20 cm). Die Zentimeter bleiben dabei echte Zentimeter, Schrift und Striche wachsen mit.</li>
+      <li><b>Linie ziehen:</b> Den Stift dicht an einer Kante ansetzen und <b>an der Kante entlang</b> ziehen – die Linie läuft dann exakt gerade an der Kante. Du kannst irgendwo an der Kante ansetzen, auch in der Mitte. Hin und her ziehen verlängert die Linie <b>in beide Richtungen</b>, zurückziehen verkürzt sie nicht. Ziehst du dagegen <b>von der Kante weg</b> oder tippst nur, wird ganz normal gezeichnet (z. B. zum Markieren einer Gradzahl).</li>
+      <li><b>Form (Freihand in Form):</b> Mit dem Werkzeug <b>Form</b> skizzieren. Beim Loslassen wird die Skizze zu einer geraden Strecke, einem Dreieck, einem Viereck oder einem Kreis. Fast rechte Winkel werden zu rechten Winkeln, fast waagerechte Seiten werden waagerecht. Wird nichts erkannt, bleibt die Freihandlinie. „Zurück“ nimmt die Form wieder weg.</li>
+      <li><b>Zirkel:</b> Wie ein echter Zirkel. Den <b>Bleistift</b> anfassen und um die Nadel herumführen zeichnet den Kreisbogen. Zurückdrehen löscht nichts, falsche Bögen nimmt <b>Zurück</b> oder der Radierer weg. Das <b>Bleistiftbein</b> ziehen stellt den Radius ein. Die <b>Nadel</b> oder das Nadelbein verschiebt den Zirkel. Am <b>Griff</b> oben drehen dreht den Zirkel, <b>ohne zu zeichnen</b>. Der weiße Pfeil-Griff über dem Griff macht den Zirkel stufenlos größer oder kleiner (größter Radius 6 bis 30 cm). Der Bleistift hat immer die gewählte Stiftfarbe. Der kleine Knopf <b>⇄</b> spiegelt den Zirkel nach links bzw. rechts.</li>
+      <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Nach dem Einfügen ist das Bild ausgewählt: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Mit dem grünen <b>✓</b>, Tippen neben das Bild oder Enter liegt das Bild fest, und das vorherige Werkzeug ist wieder aktiv. Das rote <b>×</b> oder die Entf-Taste entfernt es. Später lässt sich ein Bild mit dem Werkzeug <b>Bilder</b> wieder anpassen: erst antippen, dann ziehen.</li>
+      <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Hat ein Tafelbild einen Folienrahmen (z. B. die ganze Folie mit Rechnung links), speichert <b>PDF</b> die ganze Folie im Folienformat. Damit lässt sich in OneNote der Ausdruck der Folie ersetzen. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
+      <li><b>Größe:</b> Das Lineal wird über den weißen Pfeil-Griff rechts unten nach rechts länger oder kürzer und rastet dabei auf ganze Zentimeter ein (5 bis 40 cm). Außerdem über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
+      <li><b>Einrasten:</b> Lineal und Geodreieck rasten beim Drehen bei 0°, 90°, 180° und 270° ein (bis 3° daneben). Ist der Knopf <b>Einrasten</b> eingeschaltet, springen außerdem der Nullpunkt von Lineal und Geodreieck und die Zirkelnadel beim Verschieben auf das nächste Kästchenkreuz. Ist er ausgeschaltet, bleibt das Verschieben stufenlos. Die Tafel merkt sich die Einstellung.</li>
+      <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt. Ein zweiter Tipp auf das gewählte Werkzeug wählt es ab. Ohne Werkzeug schiebt ein Finger das Blatt, Abdeckungen lassen sich weiter antippen. Ein Tafelbild über einen Link startet ohne Werkzeug.</li>
+      <li><b>Speichern</b> fragt beim ersten Mal nach Ordner und Namen, danach wird in dieselbe Datei gespeichert (wie bei Word). Über <b>▾</b> gibt es „Speichern unter …“ und „Neue Datei“. <b>Öffnen</b> lädt eine gespeicherte Konstruktion. Ein Link mit <b>?tafelbild=Name</b> öffnet ein veröffentlichtes Tafelbild direkt, „Zurück“ holt den vorherigen Stand wieder. <b>Bild</b> speichert ein PNG fürs Arbeitsblatt. Die Tafel merkt sich den letzten Stand auch automatisch.</li>
+      <li>Tastatur: <b>Strg+Z</b> rückgängig, <b>Strg+Y</b> wiederholen, <b>Strg+S</b> speichern, <b>Strg+Umschalt+S</b> speichern unter.</li>
+    </ul>
+  </div>
+  <div id="toast"></div>
+</div>
+<input type="file" id="fileIn" accept=".json,application/json" style="display:none">
+
+<script>
+"use strict";
+(() => {
+// ------------------------------------------------------------------ Grundwerte
+const KARO = 0.5;                 // Kästchengröße in cm (wie im Heft)
+const BASE_SCALE = 40;            // Pixel pro cm bei 100 %
+const COLORS = [["#1a1a1a","Schwarz"],["#1565c0","Blau"],["#d32f2f","Rot"],["#2e7d32","Grün"],["#ef6c00","Orange"],["#7b1fa2","Lila"]];
+const WIDTHS = [0.05, 0.1, 0.2]; // Strichstärken in cm
+const ACCENT = "#e8730c";
+
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+const wrap = document.getElementById("wrap");
+const txt = document.getElementById("txt");
+let dpr = window.devicePixelRatio || 1;
+let W = 0, H = 0;
+
+const state = {
+  tool: "pen", color: COLORS[0][0], width: WIDTHS[0], grid: true,
+  view: { s: BASE_SCALE, ox: 0, oy: 0 },
+  items: [],
+  pages: 0,                        // Anzahl A4-Seiten (quer) für Tafelbilder und PDF
+  frame: null,                     // seit v16: Exportrahmen eines Tafelbilds {x, y, w, h} in cm, z. B. eine ganze Folie 16:9 um die A4-Seite
+};
+let undoStack = [], redoStack = [];
+
+// Instrumente (Koordinaten in cm, Winkel im Bogenmaß; y zeigt nach unten)
+const inst = {
+  ruler:   { vis: false, x: 0, y: 0, ang: 0, len: 20, wid: 3.6 },
+  geo:     { vis: false, x: 0, y: 0, ang: 0, half: 8 },          // half = Skalenlänge + 1 (7, 10 oder 13 cm)
+  compass: { vis: false, cx: 0, cy: 0, r: 4, th: 0, flip: 1, size: 15 },   // size = größter Radius
+};
+
+// ------------------------------------------------------------------ Hilfsfunktionen
+const toWorld = (sx, sy) => [(sx - state.view.ox) / state.view.s, (sy - state.view.oy) / state.view.s];
+const toScreen = (wx, wy) => [wx * state.view.s + state.view.ox, wy * state.view.s + state.view.oy];
+const px = n => n / state.view.s;                       // Bildschirm-Pixel -> cm
+const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+function segDist(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+  let t = L ? ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+function project(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+  let t = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L;
+  t = Math.max(0, Math.min(1, t));
+  return [a[0] + t * dx, a[1] + t * dy];
+}
+function projT(p, a, b) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy;
+  return Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L));
+}
+const lerpE = (e, t) => [e[0][0] + t * (e[1][0] - e[0][0]), e[0][1] + t * (e[1][1] - e[0][1])];
+// Einrasten: Nullpunkt von Lineal und Geodreieck und die Zirkelnadel springen auf das nächste Kästchenkreuz (seit v13)
+let snapOn = false;
+try { snapOn = localStorage.getItem("gt-snap") === "1"; } catch (e) {}
+const snapV = v => Math.round(v / KARO) * KARO;
+function snapInst(k) {
+  if (!snapOn || !inst[k] || !inst[k].vis) return;
+  const o = inst[k];
+  if (k === "compass") { o.cx = snapV(o.cx); o.cy = snapV(o.cy); } else { o.x = snapV(o.x); o.y = snapV(o.y); }
+}
+const normAng = a => { while (a <= -Math.PI) a += 2 * Math.PI; while (a > Math.PI) a -= 2 * Math.PI; return a; };
+// Lineal und Geodreieck rasten bei 0°, 90°, 180° und 270° ein (Fangbereich ±3°)
+const SNAP = 3 * Math.PI / 180;
+const snapAng = a => { const q = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); return Math.abs(a - q) < SNAP ? q : a; };
+const deg = a => { let d = (-a * 180 / Math.PI) % 360; if (d < 0) d += 360; return d; };
+
+function toast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.opacity = 1;
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.style.opacity = 0, 1800);
+}
+
+// Lokale Koordinaten der Instrumente
+const rulerLocal = p => rot(p[0] - inst.ruler.x, p[1] - inst.ruler.y, -inst.ruler.ang);
+const rulerWorld = (u, v) => { const r = rot(u, v, inst.ruler.ang); return [r[0] + inst.ruler.x, r[1] + inst.ruler.y]; };
+const geoLocal = p => rot(p[0] - inst.geo.x, p[1] - inst.geo.y, -inst.geo.ang);
+const geoWorld = (u, v) => { const r = rot(u, v, inst.geo.ang); return [r[0] + inst.geo.x, r[1] + inst.geo.y]; };
+const RULER_PAD = 0.8;
+const rulerKnob = () => [inst.ruler.len + RULER_PAD + 1.3, inst.ruler.wid / 2];
+const RULER_MIN = 5, RULER_MAX = 40;                  // Länge in cm, rastet auf ganze Zentimeter ein
+const rulerGrip = () => { const o = Math.max(px(22), 0.55); return [inst.ruler.len + RULER_PAD + o * 0.4, inst.ruler.wid + o]; };
+const geoKnob = () => [0, -inst.geo.half * 0.7];
+const GEO_MIN = 4, GEO_MAX = 21;                       // halbe Länge in cm (Skala 3 bis 20 cm)
+const geoGripOff = () => Math.max(px(22), 0.55);
+const geoGrips = () => { const h = inst.geo.half, o = geoGripOff(); return [[-h - o, 0], [h + o, 0], [0, -h - o]]; };
+const SIZES = { ruler: [15, 20, 30], geo: [7, 10, 13], compass: [10, 15, 20] };
+
+function compassGeom() {
+  const c = inst.compass, L = (c.size || 15) / 2 + 0.25;
+  const tip = [c.cx + c.r * Math.cos(c.th), c.cy + c.r * Math.sin(c.th)];
+  const mid = [(c.cx + tip[0]) / 2, (c.cy + tip[1]) / 2];
+  const h = Math.sqrt(Math.max(0.25, L * L - (c.r / 2) ** 2));
+  const f = c.flip === -1 ? -1 : 1;                                // gespiegelt: Gelenk auf der anderen Seite
+  const n = [f * Math.sin(c.th), -f * Math.cos(c.th)];
+  const hinge = [mid[0] + n[0] * h, mid[1] + n[1] * h];
+  const kc = (c.size || 15) / 15;                                   // Bauteile wachsen mit der Zirkelgröße
+  const grip = [hinge[0] + n[0] * 1.5 * kc, hinge[1] + n[1] * 1.5 * kc];      // Griff oben (Ende)
+  const so = Math.max(px(24), 0.6);
+  const sizeGrip = [grip[0] + n[0] * so, grip[1] + n[1] * so];       // Griff zum stufenlosen Verstellen
+  // Bleistiftbein: Richtung Gelenk -> Spitze, Bleistift sitzt im unteren Teil
+  const lp = dist(hinge, tip), up = [(tip[0] - hinge[0]) / lp, (tip[1] - hinge[1]) / lp];
+  const pen0 = [tip[0] - up[0] * Math.min(1.8 * kc, lp * 0.4), tip[1] - up[1] * Math.min(1.8 * kc, lp * 0.4)];   // Beginn des Bleistifts
+  // Knopf zum Spiegeln: seitlich neben dem Gelenk
+  const u = [Math.cos(c.th), Math.sin(c.th)], off = Math.max(1.3, px(44));
+  const flipBtn = [hinge[0] - u[0] * off, hinge[1] - u[1] * off];
+  return { tip, hinge, grip, n, flipBtn, up, pen0, kc, sizeGrip, mid, so };
+}
+
+// Kanten, an denen der Stift entlang zeichnet
+function edges() {
+  const e = [];
+  if (inst.ruler.vis) {
+    const r = inst.ruler;
+    e.push([rulerWorld(-RULER_PAD, 0), rulerWorld(r.len + RULER_PAD, 0)]);
+    e.push([rulerWorld(-RULER_PAD, r.wid), rulerWorld(r.len + RULER_PAD, r.wid)]);
+  }
+  if (inst.geo.vis) {
+    const h = inst.geo.half;
+    const A = geoWorld(-h, 0), B = geoWorld(h, 0), C = geoWorld(0, -h);
+    e.push([A, B], [A, C], [C, B]);
+  }
+  return e;
+}
+
+// ------------------------------------------------------------------ Verlauf / Speichern
+function snapshot() { undoStack.push(state.items.slice()); if (undoStack.length > 300) undoStack.shift(); redoStack = []; }
+function undo() { if (!undoStack.length) return; redoStack.push(state.items); state.items = undoStack.pop(); dirtyAll(); autosave(); }
+function redo() { if (!redoStack.length) return; undoStack.push(state.items); state.items = redoStack.pop(); dirtyAll(); autosave(); }
+function addItem(it) { snapshot(); state.items = state.items.concat([it]); dirtyAll(); autosave(); }
+
+function serialize() {
+  return JSON.stringify({ app: "Geometrie-Tafel", version: 1, items: state.items,
+    view: state.view, grid: state.grid, pages: state.pages, frame: state.frame, inst }, null, 0);
+}
+function restore(data) {
+  if (!data || !Array.isArray(data.items)) throw new Error("ungültig");
+  state.items = data.items;
+  if (data.view) Object.assign(state.view, data.view);
+  if (typeof data.grid === "boolean") state.grid = data.grid;
+  state.pages = Number.isInteger(data.pages) ? data.pages : 0;
+  const f = data.frame; state.frame = f && [f.x, f.y, f.w, f.h].every(Number.isFinite) && f.w > 0 && f.h > 0 ? { x: f.x, y: f.y, w: f.w, h: f.h } : null;
+  if (data.inst) for (const k of Object.keys(inst)) if (data.inst[k]) Object.assign(inst[k], data.inst[k]);
+  syncButtons(); dirtyAll();
+}
+let saveTimer = null;
+let storeWarned = false;
+function autosave() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    try { localStorage.setItem("geometrie-tafel", serialize()); storeWarned = false; }
+    catch (e) { if (!storeWarned) { storeWarned = true; toast("Zu groß zum automatischen Merken (Bilder). Bitte mit „Speichern“ sichern."); } }
+  }, 400);
+}
+
+// ------------------------------------------------------------------ Zeichnen
+const cache = document.createElement("canvas");
+const cctx = cache.getContext("2d");
+let cacheDirty = true, needDraw = true;
+const dirtyAll = () => { cacheDirty = true; needDraw = true; };
+const redraw = () => { needDraw = true; };
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const r = wrap.getBoundingClientRect();
+  W = r.width; H = r.height;
+  for (const c of [cv, cache]) { c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); }
+  dirtyAll();
+}
+
+function drawGrid(c, w, h) {
+  const { s, ox, oy } = state.view;
+  const step = KARO * s;
+  if (step < 4) return;
+  c.save();
+  c.strokeStyle = "#b9cfe6"; c.lineWidth = 1;
+  c.beginPath();
+  let x0 = ((ox % step) + step) % step, y0 = ((oy % step) + step) % step;
+  for (let x = x0; x <= w; x += step) { const xx = Math.round(x) + 0.5; c.moveTo(xx, 0); c.lineTo(xx, h); }
+  for (let y = y0; y <= h; y += step) { const yy = Math.round(y) + 0.5; c.moveTo(0, yy); c.lineTo(w, yy); }
+  c.stroke();
+  c.restore();
+}
+
+function pathPen(c, pts) {
+  c.beginPath();
+  if (pts.length === 1) { c.moveTo(pts[0][0], pts[0][1]); c.lineTo(pts[0][0] + 0.001, pts[0][1]); return; }
+  c.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const mx = (pts[i][0] + pts[i + 1][0]) / 2, my = (pts[i][1] + pts[i + 1][1]) / 2;
+    c.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+  }
+  const l = pts[pts.length - 1]; c.lineTo(l[0], l[1]);
+}
+
+function drawItem(c, it) {
+  c.globalAlpha = it.a || 1;
+  c.strokeStyle = it.c; c.fillStyle = it.c;
+  c.lineCap = it.a && it.a < 1 ? "butt" : "round"; c.lineJoin = "round";
+  if (it.t === "pen") {
+    if (it.pts.length === 1) {   // einzelnes Antippen = gut sichtbarer Punkt
+      c.beginPath(); c.arc(it.pts[0][0], it.pts[0][1], Math.max(it.w * 0.8, 0.08), 0, 2 * Math.PI); c.fill();
+    } else { c.lineWidth = it.w; pathPen(c, it.pts); c.stroke(); }
+  }
+  else if (it.t === "line") { c.lineWidth = it.w; c.beginPath(); c.moveTo(it.p1[0], it.p1[1]); c.lineTo(it.p2[0], it.p2[1]); c.stroke(); }
+  else if (it.t === "arc") {
+    c.lineWidth = it.w; c.beginPath();
+    const a0 = Math.min(it.a0, it.a1), a1 = Math.max(it.a0, it.a1);
+    if (a1 - a0 >= 2 * Math.PI - 1e-6) c.arc(it.cx, it.cy, it.r, 0, 2 * Math.PI);
+    else c.arc(it.cx, it.cy, it.r, a0, a1);
+    c.stroke();
+  }
+  else if (it.t === "img") {
+    if (it.hidden) { c.globalAlpha = 1; return; }
+    const im = getImg(it.src);
+    if (im.complete && im.naturalWidth) c.drawImage(im, it.x, it.y, it.w, it.h);
+    else { c.fillStyle = "#eef0f2"; c.fillRect(it.x, it.y, it.w, it.h); }
+  }
+  else if (it.t === "pt") {
+    const k = 0.18; c.lineWidth = Math.max(0.04, it.w || 0.05);
+    c.beginPath(); c.moveTo(it.x - k, it.y - k); c.lineTo(it.x + k, it.y + k); c.moveTo(it.x + k, it.y - k); c.lineTo(it.x - k, it.y + k); c.stroke();
+  }
+  else if (it.t === "text") {
+    c.font = `${it.size}px "Segoe UI", system-ui, sans-serif`;
+    c.textBaseline = "top";
+    it.s.split("\n").forEach((line, i) => c.fillText(line, it.x, it.y + i * it.size * 1.25));
+  }
+  c.globalAlpha = 1;
+}
+
+// ------------------------------------------------------------------ Bilder (Hintergrund)
+const imgCache = new Map();
+function getImg(src) {
+  let im = imgCache.get(src);
+  if (!im) { im = new Image(); im.onload = () => { dirtyAll(); }; im.src = src; imgCache.set(src, im); }
+  return im;
+}
+let selImg = null;                 // id des ausgewählten Bildes (nur mit Werkzeug „Bilder“)
+const imgById = id => state.items.find(it => it.t === "img" && it.id === id);
+const imgCorners = it => [[it.x, it.y], [it.x + it.w, it.y], [it.x, it.y + it.h], [it.x + it.w, it.y + it.h]];
+const imgDelBtn = it => { const o = Math.max(px(22), 0.5); return [it.x + it.w + o, it.y - o]; };
+const imgOkBtn = it => { const o = Math.max(px(22), 0.5); return [it.x + it.w + o, it.y + o * 1.6]; };
+let prevTool = "pen";              // Werkzeug, zu dem nach dem Platzieren eines Bildes zurückgekehrt wird
+const setCursor = () => { cv.style.cursor = (state.tool === "hand" || state.tool === "none") ? "grab" : (state.tool === "text" ? "text" : (state.tool === "image" ? "move" : "crosshair")); };
+// Bildmodus beenden: Bild liegt fest, vorheriges Werkzeug wieder aktiv
+function endImageMode(msg) {
+  selImg = null; state.tool = prevTool && prevTool !== "image" ? prevTool : "pen";
+  setCursor(); syncButtons(); redraw(); if (msg) toast(msg);
+}
+const inImg = (it, p) => p[0] >= it.x && p[0] <= it.x + it.w && p[1] >= it.y && p[1] <= it.y + it.h;
+function drawImgSelection(c) {
+  const it = selImg && imgById(selImg); if (!it) return;
+  c.save(); c.setLineDash([px(6), px(4)]); c.strokeStyle = ACCENT; c.lineWidth = px(2);
+  c.strokeRect(it.x, it.y, it.w, it.h); c.restore();
+  const hr = Math.max(px(9), 0.22);
+  for (const q of imgCorners(it)) {
+    c.fillStyle = "#fff"; c.strokeStyle = ACCENT; c.lineWidth = px(2.5);
+    c.beginPath(); c.rect(q[0] - hr, q[1] - hr, 2 * hr, 2 * hr); c.fill(); c.stroke();
+  }
+  const ok = imgOkBtn(it), orr = Math.max(px(15), 0.38);
+  c.fillStyle = "#2e7d32"; c.beginPath(); c.arc(ok[0], ok[1], orr, 0, 2 * Math.PI); c.fill();
+  c.strokeStyle = "#fff"; c.lineWidth = px(3); c.lineCap = "round"; c.lineJoin = "round";
+  c.beginPath(); c.moveTo(ok[0] - orr * 0.45, ok[1]); c.lineTo(ok[0] - orr * 0.1, ok[1] + orr * 0.35); c.lineTo(ok[0] + orr * 0.48, ok[1] - orr * 0.35); c.stroke();
+  const d = imgDelBtn(it), dr = Math.max(px(15), 0.38);
+  c.fillStyle = "#c62828"; c.beginPath(); c.arc(d[0], d[1], dr, 0, 2 * Math.PI); c.fill();
+  c.strokeStyle = "#fff"; c.lineWidth = px(2.5); const q = dr * 0.42;
+  c.beginPath(); c.moveTo(d[0] - q, d[1] - q); c.lineTo(d[0] + q, d[1] + q); c.moveTo(d[0] + q, d[1] - q); c.lineTo(d[0] - q, d[1] + q); c.stroke();
+}
+// Bild für die Bearbeitung kopieren, damit „Zurück“ den alten Stand behält
+function editImg(id) {
+  const i = state.items.findIndex(it => it.t === "img" && it.id === id); if (i < 0) return null;
+  snapshot(); const cl = { ...state.items[i] }; state.items = state.items.slice(); state.items[i] = cl; return cl;
+}
+function imgDown(wp, id) {
+  const sel = selImg && imgById(selImg), tol = Math.max(px(18), 0.35);
+  if (sel) {
+    if (dist(wp, imgDelBtn(sel)) < Math.max(px(20), 0.45)) {
+      snapshot(); state.items = state.items.filter(it => it !== sel); dirtyAll(); autosave();
+      endImageMode("Bild entfernt"); return { type: "none", id };
+    }
+    if (dist(wp, imgOkBtn(sel)) < Math.max(px(20), 0.45)) { endImageMode("Bild liegt fest"); return { type: "none", id }; }
+    const cs = imgCorners(sel);
+    for (let k = 0; k < 4; k++) if (dist(wp, cs[k]) < tol) {
+      const cl = editImg(sel.id), anchor = cs[3 - k];
+      return { type: "imgscale", id, it: cl, anchor, w0: sel.w, h0: sel.h, sx: k % 2 ? 1 : -1, sy: k > 1 ? 1 : -1 };
+    }
+    if (inImg(sel, wp)) { const cl = editImg(sel.id); return { type: "imgmove", id, it: cl, start: wp, ox: sel.x, oy: sel.y }; }
+  }
+  for (let i = state.items.length - 1; i >= 0; i--) {
+    const it = state.items[i];
+    if (it.t === "img" && !it.lock && inImg(it, wp)) { selImg = it.id; redraw(); return { type: "none", id }; }   // erstes Antippen wählt nur aus
+  }
+  endImageMode(sel ? "Bild liegt fest" : "");
+  return { type: "none", id };
+}
+function imgMove(wp, sp) {
+  const a = act, it = a.it;
+  if (a.type === "imgmove") { it.x = a.ox + wp[0] - a.start[0]; it.y = a.oy + wp[1] - a.start[1]; }
+  else {
+    const dx = (wp[0] - a.anchor[0]) * a.sx, dy = (wp[1] - a.anchor[1]) * a.sy;
+    const f = Math.max(0.5 / Math.min(a.w0, a.h0), dx / a.w0, dy / a.h0);
+    it.w = a.w0 * f; it.h = a.h0 * f;
+    it.x = a.sx > 0 ? a.anchor[0] : a.anchor[0] - it.w; it.y = a.sy > 0 ? a.anchor[1] : a.anchor[1] - it.h;
+    hud = { x: sp[0], y: sp[1], text: `${it.w.toFixed(1).replace(".", ",")} × ${it.h.toFixed(1).replace(".", ",")} cm` };
+  }
+  dirtyAll();
+}
+// Bild einlesen, verkleinern (höchstens 2000 px) und auf die Tafel legen
+function addImageFile(file, wp) {
+  if (!file || !/^image\//.test(file.type)) { toast("Das ist kein Bild."); return; }
+  const url = URL.createObjectURL(file), im = new Image();
+  im.onload = () => {
+    const MAX = 2000, f = Math.min(1, MAX / Math.max(im.naturalWidth, im.naturalHeight));
+    const cw = Math.max(1, Math.round(im.naturalWidth * f)), ch = Math.max(1, Math.round(im.naturalHeight * f));
+    const c = document.createElement("canvas"); c.width = cw; c.height = ch;
+    const g = c.getContext("2d");
+    const png = file.type === "image/png" || file.type === "image/gif" || file.type === "image/svg+xml";
+    if (!png) { g.fillStyle = "#fff"; g.fillRect(0, 0, cw, ch); }
+    g.drawImage(im, 0, 0, cw, ch); URL.revokeObjectURL(url);
+    const src = png ? c.toDataURL("image/png") : c.toDataURL("image/jpeg", 0.88);
+    // Größe: passt in gut zwei Drittel der sichtbaren Fläche
+    const vw = W / state.view.s, vh = H / state.view.s, k = Math.min(vw * 0.7 / cw, vh * 0.7 / ch);
+    const w = cw * k, h = ch * k;
+    const ctr = wp || toWorld(W / 2, H / 2);
+    const it = { t: "img", id: "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), src, x: ctr[0] - w / 2, y: ctr[1] - h / 2, w, h };
+    addItem(it);
+    commitText(); if (state.tool !== "image") prevTool = state.tool;
+    state.tool = "image"; selImg = it.id; setCursor(); syncButtons(); redraw();
+    toast("Bild verschieben und an den Ecken anpassen. Fertig mit ✓ oder Tippen daneben.");
+  };
+  im.onerror = () => { URL.revokeObjectURL(url); toast("Das Bild ließ sich nicht öffnen."); };
+  im.src = url;
+}
+
+// ------------------------------------------------------------------ A4-Seiten (quer), Abdeckungen, PDF
+const PAGE_W = 29.7, PAGE_H = 21, PAGE_GAP = 2;
+const pageOrigin = i => [0, i * (PAGE_H + PAGE_GAP)];
+// Exportbereich einer Seite: die A4-Seite oder (seit v16) der Folienrahmen des Tafelbilds um sie herum
+const pageRect = i => { const o = pageOrigin(i), f = state.frame;
+  return f ? [o[0] + f.x, o[1] + f.y, f.w, f.h] : [o[0], o[1], PAGE_W, PAGE_H]; };
+function goPage(i) {
+  const [rx, ry, rw, rh] = pageRect(i), s = Math.min(W / (rw + 1.2), H / (rh + 1.2));
+  state.view.s = s; state.view.ox = W / 2 - (rx + rw / 2) * s; state.view.oy = H / 2 - (ry + rh / 2) * s;
+  updateZoomLabel(); dirtyAll(); autosave();
+}
+function drawPageFrames(c) {
+  if (!state.pages) return;
+  c.save();
+  for (let i = 0; i < state.pages; i++) {
+    const o = pageOrigin(i);
+    c.strokeStyle = "rgba(29,35,43,.55)"; c.lineWidth = px(1.5); c.setLineDash([]);
+    c.strokeRect(o[0], o[1], PAGE_W, PAGE_H);
+    c.fillStyle = "rgba(29,35,43,.6)"; c.font = `600 ${px(13)}px "Segoe UI", system-ui, sans-serif`; c.textBaseline = "bottom";
+    if (state.frame) { const r = pageRect(i); c.strokeStyle = "rgba(29,35,43,.35)"; c.strokeRect(r[0], r[1], r[2], r[3]);
+      c.fillText(`Seite ${i + 1} (ganze Folie für OneNote)`, r[0], r[1] - px(4)); }
+    else c.fillText(`Seite ${i + 1} (A4 quer)`, o[0], o[1] - px(4));
+  }
+  // ausgeblendete Abdeckungen als gestrichelter Umriss, damit man sie wieder antippen kann
+  c.setLineDash([px(5), px(4)]); c.strokeStyle = "rgba(29,35,43,.35)"; c.lineWidth = px(1.2);
+  for (const it of state.items) if (it.t === "img" && it.cover && it.hidden) c.strokeRect(it.x, it.y, it.w, it.h);
+  c.restore();
+}
+const coverAt = p => { for (let i = state.items.length - 1; i >= 0; i--) { const it = state.items[i]; if (it.t === "img" && it.cover && inImg(it, p)) return it; } return null; };
+function toggleCover(it) {
+  const i = state.items.indexOf(it), cl = { ...it, hidden: !it.hidden };
+  state.items = state.items.slice(); state.items[i] = cl; dirtyAll(); autosave();
+}
+// Seite in fester Auflösung zeichnen (Karo, Bilder, Zeichnungen, keine Instrumente)
+async function renderPage(i, ppcm) {
+  const imgs = state.items.filter(it => it.t === "img" && !it.hidden).map(it => getImg(it.src));
+  await Promise.all(imgs.map(im => im.decode ? im.decode().catch(() => {}) : null));
+  const [rx, ry, rw, rh] = pageRect(i), c = document.createElement("canvas");
+  c.width = Math.round(rw * ppcm); c.height = Math.round(rh * ppcm);
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.setTransform(ppcm, 0, 0, ppcm, -rx * ppcm, -ry * ppcm);
+  if (state.grid) {   // Karo auf dem Kästchenraster der Tafel
+    g.strokeStyle = "#b9cfe6"; g.lineWidth = 0.02; g.beginPath();
+    for (let x = Math.ceil(rx / KARO - 1e-9) * KARO; x <= rx + rw + 1e-6; x += KARO) { g.moveTo(x, ry); g.lineTo(x, ry + rh); }
+    for (let y = Math.ceil(ry / KARO - 1e-9) * KARO; y <= ry + rh + 1e-6; y += KARO) { g.moveTo(rx, y); g.lineTo(rx + rw, y); }
+    g.stroke();
+  }
+  for (const it of state.items) if (it.t === "img") drawItem(g, it);
+  for (const it of state.items) if (it.t !== "img") drawItem(g, it);
+  return c;
+}
+function pdfFromJpegs(pages) {
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const push = x => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (id, body) => { offs[id] = len; push(`${id} 0 obj\n`); body(); push("\nendobj\n"); };
+  const n = pages.length;
+  push("%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n");
+  obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2, () => push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] /Count ${n} >>`));
+  pages.forEach((pg, i) => {
+    // A4 quer, bei einem Folienrahmen (seit v16) Folienformat 960 pt breit wie die Tafelbilder in Word
+    const PW = pg.slide ? 960 : 841.89, PH = pg.slide ? +(960 * pg.h / pg.w).toFixed(2) : 595.28;
+    const pid = 3 + i * 3, cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im${i} Do Q`;
+    obj(pid, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im${i} ${pid + 2} 0 R >> >> /Contents ${pid + 1} 0 R >>`));
+    obj(pid + 1, () => push(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));
+    obj(pid + 2, () => { push(`<< /Type /XObject /Subtype /Image /Width ${pg.w} /Height ${pg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.bytes.length} >>\nstream\n`); push(pg.bytes); push("\nendstream"); });
+  });
+  const xref = len, total = 3 + n * 3;
+  push(`xref\n0 ${total}\n0000000000 65535 f \n`);
+  for (let id = 1; id < total; id++) push(String(offs[id]).padStart(10, "0") + " 00000 n \n");
+  push(`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+async function buildPdf() {
+  const pages = [];
+  for (let i = 0; i < state.pages; i++) {
+    const c = await renderPage(i, 300 / 2.54);                         // 300 dpi
+    const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 0.92));
+    pages.push({ bytes: new Uint8Array(await blob.arrayBuffer()), w: c.width, h: c.height, slide: !!state.frame });
+  }
+  return pdfFromJpegs(pages);
+}
+async function exportPdf() {
+  if (!state.pages) { state.pages = 1; goPage(0); toast("A4-Seite angelegt. Darin konstruieren, dann wieder „PDF“ wählen."); return; }
+  toast("PDF wird erstellt …");
+  const b = await buildPdf();
+  const name = (fileHandle ? fileHandle.name.replace(/\.json$/i, "") : (linkName || `Tafelbild_${stamp()}`)) + ".pdf";
+  if (!("showSaveFilePicker" in window)) { download(b, name); toast("PDF in „Downloads“ gespeichert"); return; }
+  try {
+    const h = await window.showSaveFilePicker({ id: "tafelbilder", suggestedName: name, types: [{ description: "PDF", accept: { "application/pdf": [".pdf"] } }] });
+    await writeHandle(h, b); toast(`PDF gespeichert: ${h.name}`);
+  } catch (e) { if (e.name !== "AbortError") { console.warn(e); alert("Speichern hat nicht geklappt."); } }
+}
+
+function renderItems(c, w, h, withGrid) {
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.fillStyle = "#fff"; c.fillRect(0, 0, w, h);
+  if (withGrid) drawGrid(c, w, h);
+  const { s, ox, oy } = state.view;
+  c.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+  for (const it of state.items) if (it.t === "img") drawItem(c, it);    // Bilder als Hintergrund zuerst
+  for (const it of state.items) if (it.t !== "img") drawItem(c, it);
+  c.setTransform(1, 0, 0, 1, 0, 0);
+}
+
+// ---------- Instrumente zeichnen (in Welt-Koordinaten, Linienbreiten in Pixel umgerechnet)
+function knob(c, x, y) {
+  const r = Math.max(0.55, px(20));
+  c.fillStyle = ACCENT; c.beginPath(); c.arc(x, y, r, 0, 2 * Math.PI); c.fill();
+  c.strokeStyle = "#fff"; c.lineWidth = px(2.2);
+  c.beginPath(); c.arc(x, y, r * 0.55, -2.6, 0.9); c.stroke();
+  const e = [x + r * 0.55 * Math.cos(0.9), y + r * 0.55 * Math.sin(0.9)];
+  c.beginPath(); c.moveTo(e[0], e[1]); c.lineTo(e[0] + r * 0.32, e[1] - r * 0.05); c.moveTo(e[0], e[1]); c.lineTo(e[0] - r * 0.02, e[1] - r * 0.34); c.stroke();
+}
+
+function drawRuler(c) {
+  const r = inst.ruler;
+  c.save(); c.translate(r.x, r.y); c.rotate(r.ang);
+  c.fillStyle = "rgba(255, 252, 225, 0.72)"; c.strokeStyle = "#4b4b4b"; c.lineWidth = px(1.5);
+  c.beginPath(); c.rect(-RULER_PAD, 0, r.len + 2 * RULER_PAD, r.wid); c.fill(); c.stroke();
+  c.strokeStyle = "#222"; c.lineWidth = px(1);
+  c.beginPath();
+  for (let i = 0; i <= r.len * 10; i++) {
+    const u = i / 10, L = i % 10 === 0 ? 0.6 : (i % 5 === 0 ? 0.42 : 0.25);
+    if (px(1) > 0.06 && i % 5 && i % 10) continue;   // bei kleiner Ansicht nur halbe cm
+    c.moveTo(u, 0); c.lineTo(u, L);
+  }
+  c.stroke();
+  c.fillStyle = "#222"; c.font = "0.36px 'Segoe UI', system-ui, sans-serif"; c.textAlign = "center"; c.textBaseline = "top";
+  for (let i = 0; i <= r.len; i++) c.fillText(String(i), i, 0.7);
+  c.font = "0.3px 'Segoe UI', system-ui, sans-serif"; c.fillStyle = "#777"; c.fillText("cm", r.len / 2, r.wid - 0.6);
+  c.restore();
+  const k = rulerKnob(); const kw = rulerWorld(k[0], k[1]);
+  c.strokeStyle = "rgba(75,75,75,.5)"; c.lineWidth = px(1.2);
+  const ke = rulerWorld(r.len + RULER_PAD, r.wid / 2); c.beginPath(); c.moveTo(ke[0], ke[1]); c.lineTo(kw[0], kw[1]); c.stroke();
+  knob(c, kw[0], kw[1]);
+  // Griff zum Verlängern nach rechts (Pfeile in Längsrichtung)
+  const gq = rulerGrip(), w = rulerWorld(gq[0], gq[1]), rr = Math.max(0.42, px(15));
+  const u = [Math.cos(r.ang), Math.sin(r.ang)], v = [-u[1], u[0]], t = rr * 0.55, hd = rr * 0.28;
+  c.fillStyle = "#fff"; c.strokeStyle = "#5d6670"; c.lineWidth = px(2);
+  c.beginPath(); c.arc(w[0], w[1], rr, 0, 2 * Math.PI); c.fill(); c.stroke();
+  c.beginPath(); c.moveTo(w[0] - u[0] * t, w[1] - u[1] * t); c.lineTo(w[0] + u[0] * t, w[1] + u[1] * t);
+  for (const sg of [1, -1]) {
+    const e = [w[0] + sg * u[0] * t, w[1] + sg * u[1] * t];
+    c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd + v[0] * hd, e[1] - sg * u[1] * hd + v[1] * hd);
+    c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd - v[0] * hd, e[1] - sg * u[1] * hd - v[1] * hd);
+  }
+  c.stroke();
+}
+
+function drawGeo(c) {
+  // Nachbau des Schüler-Geodreiecks: Außenskala von rechts gelesen, gelber Innenkreis von links gelesen
+  const g = inst.geo, h = g.half, fine = px(1) <= 0.06;
+  const k = h / 8;                                   // Schrift und Striche wachsen mit dem Geodreieck, cm bleiben echte cm
+  const tri = () => { c.beginPath(); c.moveTo(-h, 0); c.lineTo(h, 0); c.lineTo(0, -h); c.closePath(); };
+  c.save(); c.translate(g.x, g.y); c.rotate(g.ang);
+  c.fillStyle = "rgba(232, 238, 244, 0.55)"; c.strokeStyle = "#3a3f45"; c.lineWidth = px(1.5);
+  tri(); c.fill(); c.stroke();
+  c.save(); tri(); c.clip();
+  const ink = "#1d232b";
+  // Parallelen zur langen Seite im Abstand 5 mm, Beschriftung in mm auf der Mittellinie
+  const rIn = h * 0.44, rOut = h * 0.54;            // gelber Innenkreis
+  c.strokeStyle = "rgba(29,35,43,.30)"; c.lineWidth = px(1);
+  c.beginPath();
+  for (let v = 0.5; v < rIn - 0.2; v += 0.5) { const w = Math.sqrt(rIn * rIn - v * v); c.moveTo(-w, -v); c.lineTo(w, -v); }
+  c.moveTo(0, 0); c.lineTo(0, -h);
+  // Hilfslinien unter 45° vom Nullpunkt
+  c.moveTo(0, 0); c.lineTo(-h, -h); c.moveTo(0, 0); c.lineTo(h, -h);
+  c.stroke();
+  c.fillStyle = ink; c.font = `${0.26 * k}px 'Segoe UI', system-ui, sans-serif`; c.textAlign = "left"; c.textBaseline = "middle";
+  const mmStep = k > 1.6 ? 10 : 5;   // große Schrift: nur jede zweite Linie beschriften
+  for (let v = 0.5, m = 5; v < rIn - 0.35 * k; v += 0.5, m += 5) { if (v < 0.9 * k + 0.3 || m % mmStep) continue; c.fillText(String(m), 0.1 * k, -v + 0.25); }   // unter 15 mm stören Zahlen die cm-Skala
+  // Zentimeter-Skala auf der langen Seite (0 in der Mitte)
+  c.strokeStyle = ink; c.lineWidth = px(1);
+  c.beginPath();
+  const lim = Math.floor((h - 1) * 10 + 1e-6);
+  for (let i = -lim; i <= lim; i++) {
+    const u = i / 10, L = (i % 10 === 0 ? 0.55 : (i % 5 === 0 ? 0.38 : 0.22)) * Math.min(k, 1.6);
+    if (!fine && i % 5 && i % 10) continue;
+    c.moveTo(u, 0); c.lineTo(u, -L);
+  }
+  c.stroke();
+  c.textAlign = "center"; c.textBaseline = "bottom"; c.font = `${0.32 * k}px 'Segoe UI', system-ui, sans-serif`;
+  const cmStep = k > 1.9 ? 2 : 1;
+  for (let i = 0; i <= h - 1 + 1e-6; i += cmStep) { if (i > rIn - 0.25 && i < rOut + 0.25) continue;   // nicht unter dem gelben Kreis
+    c.fillText(String(i), i, -0.6 * Math.min(k, 1.6)); if (i) c.fillText(String(i), -i, -0.6 * Math.min(k, 1.6)); }
+  // Außenskala: Striche vom Nullpunkt aus an den Außenkanten, Zahlen von rechts gelesen (rechts 0°, links 180°)
+  const edgeR = d => { const a = d * Math.PI / 180; return h / (Math.abs(Math.cos(a)) + Math.sin(a)); };
+  c.beginPath();
+  for (let d = 1; d <= 179; d++) {
+    if (!fine && d % 5) continue;
+    const a = -d * Math.PI / 180, R = edgeR(d) + 0.05, L = (d % 10 === 0 ? 0.8 : (d % 5 === 0 ? 0.55 : 0.32)) * k;
+    c.moveTo(R * Math.cos(a), R * Math.sin(a)); c.lineTo((R - L) * Math.cos(a), (R - L) * Math.sin(a));
+  }
+  c.stroke();
+  c.textBaseline = "middle"; c.font = `${0.3 * k}px 'Segoe UI', system-ui, sans-serif`; c.fillStyle = ink;
+  for (let d = 10; d <= 170; d += 10) {
+    const a = -d * Math.PI / 180, R = edgeR(d) - 1.1 * k;
+    c.fillText(String(d), R * Math.cos(a), R * Math.sin(a));
+  }
+  // Gelber Innenkreis: Gradskala von links gelesen (links 0°, rechts 180°)
+  c.fillStyle = "rgba(240, 232, 40, 0.82)";
+  c.beginPath(); c.arc(0, 0, rOut, Math.PI, 2 * Math.PI); c.arc(0, 0, rIn, 2 * Math.PI, Math.PI, true); c.closePath(); c.fill();
+  c.strokeStyle = ink; c.lineWidth = px(1);
+  c.beginPath(); c.arc(0, 0, rOut, Math.PI, 2 * Math.PI); c.stroke();
+  c.beginPath(); c.arc(0, 0, rIn, Math.PI, 2 * Math.PI); c.stroke();
+  c.beginPath();
+  for (let d = 1; d <= 179; d++) {
+    if (!fine && d % 5) continue;
+    const a = -d * Math.PI / 180, L = (d % 10 === 0 ? 0.22 : (d % 5 === 0 ? 0.16 : 0.09)) * k;
+    c.moveTo(rOut * Math.cos(a), rOut * Math.sin(a)); c.lineTo((rOut - L) * Math.cos(a), (rOut - L) * Math.sin(a));
+  }
+  c.stroke();
+  c.fillStyle = ink; c.font = `600 ${0.24 * k}px 'Segoe UI', system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+  const rT = (rIn + rOut) / 2 - 0.06 * k;
+  for (let d = 10; d <= 170; d += 10) {
+    const a = -d * Math.PI / 180;
+    c.save(); c.translate(rT * Math.cos(a), rT * Math.sin(a)); c.rotate(a + Math.PI / 2);
+    c.fillText(String(180 - d), 0, 0); c.restore();
+  }
+  c.restore();
+  // Nullpunkt
+  c.strokeStyle = ACCENT; c.lineWidth = px(1.6);
+  c.beginPath(); c.moveTo(0, 0); c.lineTo(0, -0.9); c.stroke();
+  c.beginPath(); c.arc(0, 0, px(5), 0, 2 * Math.PI); c.stroke();
+  c.restore();
+  // Griffe zum stufenlosen Vergrößern an den Ecken
+  geoGrips().forEach((q, i) => {
+    const w = geoWorld(q[0], q[1]), rr = Math.max(0.42, px(15));
+    c.fillStyle = "#fff"; c.strokeStyle = "#5d6670"; c.lineWidth = px(2);
+    c.beginPath(); c.arc(w[0], w[1], rr, 0, 2 * Math.PI); c.fill(); c.stroke();
+    const dl = [[-1, 0], [1, 0], [0, -1]][i], u = rot(dl[0], dl[1], g.ang), v = [-u[1], u[0]], t = rr * 0.55, hd = rr * 0.28;
+    c.beginPath();
+    c.moveTo(w[0] - u[0] * t, w[1] - u[1] * t); c.lineTo(w[0] + u[0] * t, w[1] + u[1] * t);
+    for (const sg of [1, -1]) {
+      const e = [w[0] + sg * u[0] * t, w[1] + sg * u[1] * t];
+      c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd + v[0] * hd, e[1] - sg * u[1] * hd + v[1] * hd);
+      c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd - v[0] * hd, e[1] - sg * u[1] * hd - v[1] * hd);
+    }
+    c.stroke();
+  });
+  const kn = geoKnob(); const kw = geoWorld(kn[0], kn[1]); knob(c, kw[0], kw[1]);
+}
+
+function drawCompass(c) {
+  const cp = inst.compass, g = compassGeom(), C = [cp.cx, cp.cy];
+  c.lineCap = "round"; c.lineJoin = "round";
+  // Kreis-Vorschau (dünn gestrichelt)
+  c.save(); c.setLineDash([px(4), px(6)]); c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = px(1);
+  c.beginPath(); c.arc(cp.cx, cp.cy, cp.r, 0, 2 * Math.PI); c.stroke(); c.restore();
+  const W = v => Math.max(v * g.kc, px(v * 22));                      // Mindestbreite bei kleiner Ansicht
+  // Bein als sich verjüngendes Metallteil
+  function leg(a, b, w0, w1, fill) {
+    const d = dist(a, b) || 1, u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], v = [-u[1], u[0]];
+    c.beginPath();
+    c.moveTo(a[0] + v[0] * w0 / 2, a[1] + v[1] * w0 / 2); c.lineTo(b[0] + v[0] * w1 / 2, b[1] + v[1] * w1 / 2);
+    c.lineTo(b[0] - v[0] * w1 / 2, b[1] - v[1] * w1 / 2); c.lineTo(a[0] - v[0] * w0 / 2, a[1] - v[1] * w0 / 2); c.closePath();
+    const gr = c.createLinearGradient(a[0] + v[0] * w0 / 2, a[1] + v[1] * w0 / 2, a[0] - v[0] * w0 / 2, a[1] - v[1] * w0 / 2);
+    gr.addColorStop(0, fill[0]); gr.addColorStop(0.45, fill[1]); gr.addColorStop(1, fill[2]);
+    c.fillStyle = gr; c.fill(); c.strokeStyle = "#3d434a"; c.lineWidth = px(1); c.stroke();
+  }
+  const metal = ["#8d969f", "#e4e8ec", "#6c757d"];
+  // Nadelbein mit feiner Nadel
+  const dn = dist(g.hinge, C) || 1, un = [(C[0] - g.hinge[0]) / dn, (C[1] - g.hinge[1]) / dn];
+  const nb = [C[0] - un[0] * Math.min(0.7 * g.kc, dn * 0.15), C[1] - un[1] * Math.min(0.7 * g.kc, dn * 0.15)];
+  leg(g.hinge, nb, W(0.36), W(0.2), metal);
+  c.strokeStyle = "#2b3036"; c.lineWidth = Math.max(px(1.6), 0.04);
+  c.beginPath(); c.moveTo(nb[0], nb[1]); c.lineTo(C[0], C[1]); c.stroke();
+  // Bleistiftbein bis zur Klemme
+  const up = g.up, vp = [-up[1], up[0]];
+  const clamp = [g.pen0[0] + up[0] * 0.25 * g.kc, g.pen0[1] + up[1] * 0.25 * g.kc];
+  leg(g.hinge, clamp, W(0.36), W(0.26), metal);
+  // Bleistift in der aktuellen Stiftfarbe
+  const lp = dist(g.pen0, g.tip), cone = Math.min(0.5 * g.kc, lp * 0.3), lead = Math.min(0.15 * g.kc, lp * 0.1);
+  const pa = g.pen0, pb = [g.tip[0] - up[0] * cone, g.tip[1] - up[1] * cone], pl = [g.tip[0] - up[0] * lead, g.tip[1] - up[1] * lead];
+  const pw = W(0.3);
+  c.beginPath();
+  c.moveTo(pa[0] + vp[0] * pw / 2, pa[1] + vp[1] * pw / 2); c.lineTo(pb[0] + vp[0] * pw / 2, pb[1] + vp[1] * pw / 2);
+  c.lineTo(pb[0] - vp[0] * pw / 2, pb[1] - vp[1] * pw / 2); c.lineTo(pa[0] - vp[0] * pw / 2, pa[1] - vp[1] * pw / 2); c.closePath();
+  c.fillStyle = state.color; c.fill(); c.strokeStyle = "rgba(0,0,0,.55)"; c.lineWidth = px(1); c.stroke();
+  c.strokeStyle = "rgba(255,255,255,.45)"; c.lineWidth = Math.max(px(1.5), 0.03);
+  c.beginPath(); c.moveTo(pa[0] + vp[0] * pw * 0.18, pa[1] + vp[1] * pw * 0.18); c.lineTo(pb[0] + vp[0] * pw * 0.18, pb[1] + vp[1] * pw * 0.18); c.stroke();
+  // Holzkegel und Mine
+  c.beginPath();
+  c.moveTo(pb[0] + vp[0] * pw / 2, pb[1] + vp[1] * pw / 2); c.lineTo(pl[0] + vp[0] * pw * 0.14, pl[1] + vp[1] * pw * 0.14);
+  c.lineTo(pl[0] - vp[0] * pw * 0.14, pl[1] - vp[1] * pw * 0.14); c.lineTo(pb[0] - vp[0] * pw / 2, pb[1] - vp[1] * pw / 2); c.closePath();
+  c.fillStyle = "#e9c896"; c.fill(); c.strokeStyle = "rgba(0,0,0,.45)"; c.lineWidth = px(1); c.stroke();
+  c.beginPath();
+  c.moveTo(pl[0] + vp[0] * pw * 0.14, pl[1] + vp[1] * pw * 0.14); c.lineTo(g.tip[0], g.tip[1]); c.lineTo(pl[0] - vp[0] * pw * 0.14, pl[1] - vp[1] * pw * 0.14); c.closePath();
+  c.fillStyle = state.color; c.fill();
+  // Klemme am Bleistift
+  const k0 = [g.pen0[0] + up[0] * 0.05 * g.kc, g.pen0[1] + up[1] * 0.05 * g.kc], k1 = [g.pen0[0] + up[0] * 0.4 * g.kc, g.pen0[1] + up[1] * 0.4 * g.kc];
+  leg(k0, k1, W(0.42), W(0.42), ["#5b636b", "#c9cfd5", "#4a5158"]);
+  // Griff und Gelenkkopf
+  leg(g.hinge, g.grip, W(0.42), W(0.36), ["#3a4047", "#78828c", "#2c3136"]);
+  const dg = dist(g.hinge, g.grip) || 1, ug = [(g.grip[0] - g.hinge[0]) / dg, (g.grip[1] - g.hinge[1]) / dg], vg = [-ug[1], ug[0]];
+  c.strokeStyle = "rgba(255,255,255,.35)"; c.lineWidth = px(1);
+  c.beginPath();
+  for (let t = 0.45 * g.kc; t < dg - 0.1 * g.kc; t += 0.14 * g.kc) {
+    const q = [g.hinge[0] + ug[0] * t, g.hinge[1] + ug[1] * t], ww = W(0.38) / 2;
+    c.moveTo(q[0] + vg[0] * ww, q[1] + vg[1] * ww); c.lineTo(q[0] - vg[0] * ww, q[1] - vg[1] * ww);
+  }
+  c.stroke();
+  const hr = W(0.34);
+  const hg = c.createRadialGradient(g.hinge[0] - hr * 0.3, g.hinge[1] - hr * 0.3, hr * 0.1, g.hinge[0], g.hinge[1], hr);
+  hg.addColorStop(0, "#d9dee3"); hg.addColorStop(1, "#4a5158");
+  c.fillStyle = hg; c.beginPath(); c.arc(g.hinge[0], g.hinge[1], hr, 0, 2 * Math.PI); c.fill();
+  c.strokeStyle = "#2c3136"; c.lineWidth = px(1); c.stroke();
+  // dezente Trefferzonen: Nadel und Bleistiftspitze
+  c.strokeStyle = "rgba(48,54,61,.45)"; c.lineWidth = px(1);
+  c.beginPath(); c.arc(cp.cx, cp.cy, Math.max(px(16), 0.4), 0, 2 * Math.PI); c.stroke();
+  c.strokeStyle = state.color; c.globalAlpha = 0.6;
+  c.beginPath(); c.arc(g.tip[0], g.tip[1], Math.max(px(16), 0.4), 0, 2 * Math.PI); c.stroke(); c.globalAlpha = 1;
+  // Griff zum stufenlosen Verstellen (Pfeile in Richtung des Griffs)
+  {
+    const w = g.sizeGrip, rr = Math.max(0.42, px(15)), u = g.n, v = [-u[1], u[0]], t = rr * 0.55, hd = rr * 0.28;
+    c.fillStyle = "#fff"; c.strokeStyle = "#5d6670"; c.lineWidth = px(2);
+    c.beginPath(); c.arc(w[0], w[1], rr, 0, 2 * Math.PI); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(w[0] - u[0] * t, w[1] - u[1] * t); c.lineTo(w[0] + u[0] * t, w[1] + u[1] * t);
+    for (const sg of [1, -1]) {
+      const e = [w[0] + sg * u[0] * t, w[1] + sg * u[1] * t];
+      c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd + v[0] * hd, e[1] - sg * u[1] * hd + v[1] * hd);
+      c.moveTo(e[0], e[1]); c.lineTo(e[0] - sg * u[0] * hd - v[0] * hd, e[1] - sg * u[1] * hd - v[1] * hd);
+    }
+    c.stroke();
+  }
+  // Spiegel-Knopf
+  const fr = Math.max(0.45, px(16));
+  c.fillStyle = "#fff"; c.strokeStyle = "#30363d"; c.lineWidth = px(2);
+  c.beginPath(); c.arc(g.flipBtn[0], g.flipBtn[1], fr, 0, 2 * Math.PI); c.fill(); c.stroke();
+  const fx = g.flipBtn[0], fy = g.flipBtn[1], q = fr * 0.55;
+  c.beginPath();
+  c.moveTo(fx - q, fy - q * 0.35); c.lineTo(fx + q, fy - q * 0.35); c.lineTo(fx + q * 0.55, fy - q * 0.8);
+  c.moveTo(fx + q, fy + q * 0.35); c.lineTo(fx - q, fy + q * 0.35); c.lineTo(fx - q * 0.55, fy + q * 0.8);
+  c.stroke();
+}
+
+let hud = null;     // Anzeige von Winkel / Radius beim Bedienen
+let live = null;    // Strich, der gerade gezeichnet wird
+let eraserPos = null;
+
+function frame() {
+  if (needDraw) {
+    needDraw = false;
+    if (cacheDirty) { renderItems(cctx, W, H, state.grid); cacheDirty = false; }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.drawImage(cache, 0, 0);
+    const { s, ox, oy } = state.view;
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * ox, dpr * oy);
+    drawPageFrames(ctx);
+    if (live) drawItem(ctx, live);
+    if (state.tool === "image") drawImgSelection(ctx);
+    if (inst.ruler.vis) drawRuler(ctx);
+    if (inst.geo.vis) drawGeo(ctx);
+    if (inst.compass.vis) drawCompass(ctx);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (eraserPos && state.tool === "eraser") {
+      ctx.strokeStyle = "rgba(0,0,0,.5)"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(eraserPos[0], eraserPos[1], eraserRadiusPx(), 0, 2 * Math.PI); ctx.stroke();
+    }
+    if (hud) {
+      ctx.font = "600 18px 'Segoe UI', system-ui, sans-serif";
+      const w = ctx.measureText(hud.text).width + 20;
+      ctx.fillStyle = "rgba(29,35,43,.88)";
+      roundRect(ctx, hud.x + 18, hud.y - 44, w, 32, 8); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textBaseline = "middle"; ctx.fillText(hud.text, hud.x + 28, hud.y - 28);
+    }
+  }
+  requestAnimationFrame(frame);
+}
+function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
+
+// ------------------------------------------------------------------ Trefferprüfung Instrumente
+const HIT = 24;   // Fingerfreundliche Trefferzone in Pixel
+function hitInstrument(p) {
+  // Reihenfolge: oben liegende zuerst
+  if (inst.compass.vis) {
+    const g = compassGeom(), cp = inst.compass, tol = Math.max(px(HIT), 0.4);
+    if (dist(p, g.flipBtn) < Math.max(px(22), 0.5)) return { k: "compass", mode: "flip" };
+    if (dist(p, g.sizeGrip) < Math.max(px(20), 0.45)) return { k: "compass", mode: "csize" };
+    if (dist(p, g.tip) < tol || segDist(p, g.pen0, g.tip) < Math.max(px(18), 0.3)) return { k: "compass", mode: "draw" };
+    if (dist(p, [cp.cx, cp.cy]) < tol) return { k: "compass", mode: "move" };
+    if (segDist(p, g.hinge, g.grip) < Math.max(px(18), 0.3) || dist(p, g.hinge) < Math.max(px(18), 0.4)) return { k: "compass", mode: "turn" };
+    if (segDist(p, g.hinge, g.pen0) < Math.max(px(16), 0.25)) return { k: "compass", mode: "radius" };
+    if (segDist(p, g.hinge, [cp.cx, cp.cy]) < Math.max(px(16), 0.25)) return { k: "compass", mode: "move" };
+
+  }
+  if (inst.geo.vis) {
+    const l = geoLocal(p), h = inst.geo.half;
+    if (dist(l, geoKnob()) < Math.max(px(26), 0.6)) return { k: "geo", mode: "rotate" };
+    for (const q of geoGrips()) if (dist(l, q) < Math.max(px(20), 0.45)) return { k: "geo", mode: "scale" };
+
+    if (l[1] <= 0 && l[1] >= -h && Math.abs(l[0]) <= h + l[1]) return { k: "geo", mode: "move" };
+  }
+  if (inst.ruler.vis) {
+    const l = rulerLocal(p), r = inst.ruler;
+    if (dist(l, rulerKnob()) < Math.max(px(26), 0.6)) return { k: "ruler", mode: "rotate" };
+    if (dist(l, rulerGrip()) < Math.max(px(20), 0.45)) return { k: "ruler", mode: "rlen" };
+    if (l[0] >= -RULER_PAD && l[0] <= r.len + RULER_PAD && l[1] >= 0 && l[1] <= r.wid) return { k: "ruler", mode: "move" };
+  }
+  return null;
+}
+function nearestEdge(p) {
+  let best = null, bd = Math.max(px(22), 0.15);
+  for (const e of edges()) { const d = segDist(p, e[0], e[1]); if (d < bd) { bd = d; best = e; } }
+  return best;
+}
+
+// ------------------------------------------------------------------ Radierer
+const eraserRadiusPx = () => 18;
+function hitsItem(it, p, r) {
+  if (it.t === "img") return false;            // Bilder radiert man nicht weg, sondern entfernt sie über „Bilder“
+  if (it.t === "pen") {
+    if (it.pts.length === 1) return dist(it.pts[0], p) < r + it.w / 2;
+    for (let i = 1; i < it.pts.length; i++) if (segDist(p, it.pts[i - 1], it.pts[i]) < r + it.w / 2) return true;
+    return false;
+  }
+  if (it.t === "line") return segDist(p, it.p1, it.p2) < r + it.w / 2;
+  if (it.t === "arc") {
+    const d = Math.abs(dist(p, [it.cx, it.cy]) - it.r);
+    if (d > r + it.w / 2) return false;
+    const a0 = Math.min(it.a0, it.a1), a1 = Math.max(it.a0, it.a1);
+    if (a1 - a0 >= 2 * Math.PI - 1e-6) return true;
+    let a = Math.atan2(p[1] - it.cy, p[0] - it.cx);
+    while (a < a0) a += 2 * Math.PI;
+    while (a > a0 + 2 * Math.PI) a -= 2 * Math.PI;
+    return a <= a1 + r / it.r;
+  }
+  if (it.t === "pt") return dist(p, [it.x, it.y]) < r + 0.2;
+  if (it.t === "text") {
+    const lines = it.s.split("\n"), w = Math.max(...lines.map(l => l.length)) * it.size * 0.55;
+    return p[0] > it.x - r && p[0] < it.x + w + r && p[1] > it.y - r && p[1] < it.y + lines.length * it.size * 1.25 + r;
+  }
+  return false;
+}
+let eraseSnap = false;
+function eraseAt(p) {
+  const r = px(eraserRadiusPx());
+  const keep = state.items.filter(it => !hitsItem(it, p, r));
+  if (keep.length !== state.items.length) {
+    if (!eraseSnap) { snapshot(); eraseSnap = true; }
+    state.items = keep; dirtyAll();
+  }
+}
+
+// ------------------------------------------------------------------ Zeiger-Steuerung
+const pointers = new Map();   // id -> {x,y}
+let act = null;               // aktuelle Aktion
+
+function screenPt(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+cv.addEventListener("pointerdown", e => {
+  e.preventDefault();
+  if (swallowTap) { swallowTap = false; return; }
+  if (txt.style.display === "block") { commitText(); }
+  cv.setPointerCapture(e.pointerId);
+  const sp = screenPt(e), wp = toWorld(sp[0], sp[1]);
+  pointers.set(e.pointerId, sp);
+
+  // Zweiter Finger: Instrument mit zwei Fingern greifen oder Blatt zoomen
+  if (pointers.size === 2 && act) {
+    const ids = [...pointers.keys()];
+    const other = ids.find(i => i !== e.pointerId);
+    if ((act.type === "move" || act.type === "rotate") && (act.k === "ruler" || act.k === "geo")) {
+      act = startTwoFinger(act.k, other, e.pointerId); redraw(); return;
+    }
+    if (act.type === "draw" || act.type === "edge" || act.type === "pan" || act.type === "erase" || act.type === "none") {
+      if (act.type === "erase" && eraseSnap) { /* Radierte Striche bleiben entfernt */ }
+      live = null; eraserPos = null;
+      act = startPinch(other, e.pointerId); redraw(); return;
+    }
+    return;
+  }
+  if (pointers.size > 2) return;
+
+  const hit = hitInstrument(wp);
+  if (!hit && state.tool !== "image" && state.tool !== "eraser") {
+    const cvr = coverAt(wp);
+    if (cvr) { toggleCover(cvr); act = { type: "none", id: e.pointerId }; redraw(); return; }
+  }
+  const penLike = state.tool === "pen" || state.tool === "marker" || state.tool === "shape";
+  // Zeichnen an einer Kante hat Vorrang vor dem Verschieben (außer am Drehknopf)
+  if (penLike && !(hit && (hit.mode === "rotate" || hit.mode === "scale" || hit.mode === "rlen" || hit.k === "compass"))) {
+    const ed = nearestEdge(wp);
+    if (ed) {
+      // Erst einmal frei zeichnen; ob an der Kante entlang gezeichnet wird, entscheidet die Zugrichtung
+      live = { t: "pen", c: state.color, w: currentWidth(), a: state.tool === "marker" ? 0.35 : 1, pts: [wp] };
+      act = { type: "draw", id: e.pointerId, edge: ed, start: wp, decided: false }; redraw(); return;
+    }
+  }
+  if (hit && !(state.tool === "image" && selImg && imgById(selImg) && inImg(imgById(selImg), wp))) { act = startInstrument(hit, e.pointerId, wp, sp); redraw(); return; }
+
+  switch (state.tool) {
+    case "pen": case "marker": case "shape":
+      live = { t: "pen", c: state.color, w: currentWidth(), a: state.tool === "marker" ? 0.35 : 1, pts: [wp] };
+      act = { type: "draw", id: e.pointerId }; break;
+    case "eraser":
+      eraseSnap = false; eraserPos = sp; eraseAt(wp); act = { type: "erase", id: e.pointerId }; break;
+    case "point":
+      addItem({ t: "pt", c: state.color, w: Math.max(0.05, state.width), x: wp[0], y: wp[1] }); act = { type: "none", id: e.pointerId }; break;
+    case "text":
+      openText(sp, wp); act = { type: "none", id: e.pointerId }; break;
+    case "hand": case "none":   // ohne gewähltes Werkzeug schiebt ein Finger das Blatt
+      act = { type: "pan", id: e.pointerId, last: sp }; break;
+    case "image":
+      act = imgDown(wp, e.pointerId); break;
+  }
+  redraw();
+});
+
+cv.addEventListener("pointermove", e => {
+  const sp = screenPt(e);
+  if (state.tool === "eraser") { eraserPos = sp; redraw(); }
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, sp);
+  if (!act) return;
+  e.preventDefault();
+  const wp = toWorld(sp[0], sp[1]);
+  switch (act.type) {
+    case "draw": {
+      if (e.pointerId !== act.id) return;
+      if (act.edge && !act.decided) {
+        const d = [wp[0] - act.start[0], wp[1] - act.start[1]], dl = Math.hypot(d[0], d[1]);
+        if (dl > px(12)) {
+          const ev = [act.edge[1][0] - act.edge[0][0], act.edge[1][1] - act.edge[0][1]], el = Math.hypot(ev[0], ev[1]);
+          const along = Math.abs(d[0] * ev[0] + d[1] * ev[1]) / (dl * el);
+          act.decided = true;
+          if (along > 0.85) {   // entlang der Kante gezogen -> exakte Linie an der Kante
+            // Linie wächst in beide Richtungen: hin und her ziehen verlängert sie an beiden Enden (seit v13)
+            const t0 = projT(act.start, act.edge[0], act.edge[1]), t1 = projT(wp, act.edge[0], act.edge[1]);
+            act = { type: "edge", id: act.id, edge: act.edge, lo: Math.min(t0, t1), hi: Math.max(t0, t1) };
+            live = { t: "line", c: live.c, w: live.w, a: live.a, p1: lerpE(act.edge, act.lo), p2: lerpE(act.edge, act.hi) };
+            break;
+          }
+        }
+      }
+      let evs = e.getCoalescedEvents ? e.getCoalescedEvents() : [e];
+      if (!evs.length) evs = [e];
+      const r = cv.getBoundingClientRect();
+      for (const ev of evs) {
+        const q = toWorld(ev.clientX - r.left, ev.clientY - r.top);
+        const last = live.pts[live.pts.length - 1];
+        if (dist(q, last) > px(0.8)) live.pts.push(q);
+      }
+      break;
+    }
+    case "edge":
+      if (e.pointerId !== act.id) return;
+      { const t = projT(wp, act.edge[0], act.edge[1]); act.lo = Math.min(act.lo, t); act.hi = Math.max(act.hi, t);
+        live.p1 = lerpE(act.edge, act.lo); live.p2 = lerpE(act.edge, act.hi); }
+      break;
+    case "erase": if (e.pointerId === act.id) eraseAt(wp); break;
+    case "pan": {
+      if (e.pointerId !== act.id) return;
+      state.view.ox += sp[0] - act.last[0]; state.view.oy += sp[1] - act.last[1]; act.last = sp; dirtyAll(); break;
+    }
+    case "move": case "rotate": case "scale": case "rlen": case "csize": case "radius": case "cdraw": case "cturn":
+      if (e.pointerId !== act.id) return;
+      moveInstrument(wp, sp); break;
+    case "imgmove": case "imgscale":
+      if (e.pointerId !== act.id) return;
+      imgMove(wp, sp); break;
+    case "two": twoFingerMove(); break;
+    case "pinch": pinchMove(); break;
+  }
+  redraw();
+});
+
+// ------------------------------------------------------------------ Freihand in Form
+// Erkennt eine Skizze als Strecke, Dreieck, Viereck oder Kreis. Fast rechte Winkel werden zu rechten Winkeln,
+// fast waagerechte oder senkrechte Seiten werden ausgerichtet. Sonst bleibt die Freihandlinie.
+function rdp(pts, eps) {
+  if (pts.length < 3) return pts.slice();
+  const a = pts[0], b = pts[pts.length - 1], L = dist(a, b) || 1e-9;
+  let iMax = 0, dMax = 0;
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i], d = Math.abs((b[0] - a[0]) * (a[1] - p[1]) - (a[0] - p[0]) * (b[1] - a[1])) / L;
+    if (d > dMax) { dMax = d; iMax = i; }
+  }
+  if (dMax <= eps) return [a, b];
+  return rdp(pts.slice(0, iMax + 1), eps).slice(0, -1).concat(rdp(pts.slice(iMax), eps));
+}
+function angAt(P, i) {   // Innenwinkel an Ecke i in Grad
+  const n = P.length, a = P[(i + n - 1) % n], v = P[i], b = P[(i + 1) % n];
+  const u = [a[0] - v[0], a[1] - v[1]], w = [b[0] - v[0], b[1] - v[1]];
+  return Math.acos(Math.max(-1, Math.min(1, (u[0] * w[0] + u[1] * w[1]) / (Math.hypot(...u) * Math.hypot(...w) || 1e-9)))) * 180 / Math.PI;
+}
+function rotPts(P, c, a) { const co = Math.cos(a), si = Math.sin(a); return P.map(p => [c[0] + (p[0] - c[0]) * co - (p[1] - c[1]) * si, c[1] + (p[0] - c[0]) * si + (p[1] - c[1]) * co]); }
+function alignPolygon(P) {   // fast waagerechte/senkrechte Seite exakt ausrichten
+  let best = null;
+  for (let i = 0; i < P.length; i++) {
+    const a = P[i], b = P[(i + 1) % P.length], ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const q = Math.round(ang / (Math.PI / 2)) * (Math.PI / 2), d = q - ang;
+    if (Math.abs(d) < 7 * Math.PI / 180 && (!best || dist(a, b) > best.len)) best = { d, len: dist(a, b) };
+  }
+  if (!best) return P;
+  const c = [P.reduce((s, p) => s + p[0], 0) / P.length, P.reduce((s, p) => s + p[1], 0) / P.length];
+  return rotPts(P, c, best.d);
+}
+function recognizeShape(st) {
+  const pts = st.pts;
+  const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  const diag = Math.hypot(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  if (diag < 0.6) return null;
+  const mk = (a, b) => ({ t: "line", c: st.c, w: st.w, p1: a, p2: b });
+  const closed = dist(pts[0], pts[pts.length - 1]) < Math.max(0.18 * diag, px(25));
+  if (!closed) {
+    const s = rdp(pts, 0.05 * diag);
+    if (s.length === 2) {
+      let [a, b] = s; const ang = Math.atan2(b[1] - a[1], b[0] - a[0]), q = Math.round(ang / (Math.PI / 2)) * (Math.PI / 2);
+      if (Math.abs(q - ang) < 5 * Math.PI / 180) b = rotPts([b], a, q - ang)[0];
+      return { items: [mk(a, b)], name: "Strecke" };
+    }
+    return null;
+  }
+  // Kreis: Abstand zum Schwerpunkt fast gleich
+  const c = [xs.reduce((s, v) => s + v, 0) / xs.length, ys.reduce((s, v) => s + v, 0) / ys.length];
+  const rs = pts.map(p => dist(p, c)), rm = rs.reduce((s, v) => s + v, 0) / rs.length;
+  const sd = Math.sqrt(rs.reduce((s, v) => s + (v - rm) ** 2, 0) / rs.length);
+  // Ecken: geschlossen über den Punkt, der am weitesten vom Start entfernt ist
+  let iFar = 0; pts.forEach((p, i) => { if (dist(p, pts[0]) > dist(pts[iFar], pts[0])) iFar = i; });
+  const eps = 0.06 * diag;
+  let P = rdp(pts.slice(0, iFar + 1), eps).slice(0, -1).concat(rdp(pts.slice(iFar).concat([pts[0]]), eps).slice(0, -1));
+  for (let k = 0; k < 6; k++) {   // zu nahe Ecken zusammenfassen, gestreckte Ecken entfernen
+    let ch = false;
+    for (let i = 0; i < P.length && P.length > 3; i++) {
+      if (dist(P[i], P[(i + 1) % P.length]) < 0.12 * diag || angAt(P, i) > 155) { P.splice(i, 1); ch = true; break; }
+    }
+    if (!ch) break;
+  }
+  if (sd / rm < 0.1 && (P.length > 4 || sd / rm < 0.06)) return { items: [{ t: "arc", c: st.c, w: st.w, cx: c[0], cy: c[1], r: rm, a0: 0, a1: 2 * Math.PI }], name: "Kreis" };
+  if (P.length === 3) {
+    P = alignPolygon(P);
+    let ra = -1, bestD = 13;
+    for (let i = 0; i < 3; i++) { const d = Math.abs(angAt(P, i) - 90); if (d < bestD) { bestD = d; ra = i; } }
+    if (ra >= 0) {   // rechter Winkel: längere anliegende Seite bleibt, die andere wird senkrecht gestellt
+      const V = P[ra], A = P[(ra + 2) % 3], B = P[(ra + 1) % 3];
+      const [keep, mv, mvIdx] = dist(V, A) >= dist(V, B) ? [A, B, (ra + 1) % 3] : [B, A, (ra + 2) % 3];
+      const u = [keep[0] - V[0], keep[1] - V[1]], ul = Math.hypot(...u), n1 = [-u[1] / ul, u[0] / ul];
+      const m = [mv[0] - V[0], mv[1] - V[1]], s = Math.sign(m[0] * n1[0] + m[1] * n1[1]) || 1, ml = Math.hypot(...m);
+      P[mvIdx] = [V[0] + s * n1[0] * ml, V[1] + s * n1[1] * ml];
+    }
+    return { items: [mk(P[0], P[1]), mk(P[1], P[2]), mk(P[2], P[0])], name: ra >= 0 ? "Rechtwinkliges Dreieck" : "Dreieck" };
+  }
+  if (P.length === 4) {
+    if ([0, 1, 2, 3].every(i => Math.abs(angAt(P, i) - 90) < 13)) {   // Rechteck
+      let ang = Math.atan2(P[1][1] - P[0][1], P[1][0] - P[0][0]);
+      const q = Math.round(ang / (Math.PI / 2)) * (Math.PI / 2); if (Math.abs(q - ang) < 7 * Math.PI / 180) ang = q;
+      const R = rotPts(P, [0, 0], -ang), rx = R.map(p => p[0]), ry = R.map(p => p[1]);
+      const x0 = Math.min(...rx), x1 = Math.max(...rx), y0 = Math.min(...ry), y1 = Math.max(...ry);
+      P = rotPts([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], [0, 0], ang);
+      return { items: [0, 1, 2, 3].map(i => mk(P[i], P[(i + 1) % 4])), name: "Rechteck" };
+    }
+    P = alignPolygon(P);
+    return { items: [0, 1, 2, 3].map(i => mk(P[i], P[(i + 1) % 4])), name: "Viereck" };
+  }
+  return null;
+}
+
+function endPointer(e) {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.delete(e.pointerId);
+  if (!act) return;
+  if (act.type === "two" || act.type === "pinch") {
+    if (act.type === "two") snapInst(act.k);
+    if (pointers.size === 0) act = null;
+    else act = { type: "none", id: [...pointers.keys()][0] };
+    hud = null; redraw(); autosave(); return;
+  }
+  if (e.pointerId !== act.id) return;
+  if (act.type === "draw" && live) {
+    const sh = state.tool === "shape" && live.pts.length > 3 ? recognizeShape(live) : null;
+    if (sh) { snapshot(); state.items = state.items.concat(sh.items); dirtyAll(); autosave(); toast(sh.name); }
+    else if (live.pts.length) addItem(live);
+    live = null;
+  }
+  else if (act.type === "edge" && live) { if (dist(live.p1, live.p2) > px(2)) addItem(live); live = null; }
+  else if (act.type === "cdraw" && live) { if (Math.abs(live.a1 - live.a0) > 0.01) addItem(live); live = null; }
+  else if (act.type === "erase") { autosave(); }
+  if (["move", "rotate", "scale", "rlen", "csize", "imgmove", "imgscale", "radius", "cdraw", "cturn"].includes(act.type)) autosave();
+  act = null; hud = null; redraw();
+}
+cv.addEventListener("pointerup", endPointer);
+cv.addEventListener("pointercancel", endPointer);
+cv.addEventListener("pointerleave", () => { if (state.tool === "eraser" && !act) { eraserPos = null; redraw(); } });
+
+const currentWidth = () => state.tool === "marker" ? 0.5 : state.width;
+
+// ---------- Instrumente bewegen
+function startInstrument(hit, id, wp, sp) {
+  const a = { type: hit.mode, k: hit.k, id, start: wp };
+  if (hit.k === "ruler" || hit.k === "geo") {
+    const o = inst[hit.k];
+    a.orig = { x: o.x, y: o.y, ang: o.ang };
+    if (hit.mode === "rotate") a.grabAng = Math.atan2(wp[1] - o.y, wp[0] - o.x);
+  } else {
+    const cp = inst.compass;
+    a.orig = { cx: cp.cx, cy: cp.cy, r: cp.r, th: cp.th };
+    if (hit.mode === "csize") { const g0 = compassGeom(); a.type = "csize"; a.mid = g0.mid; a.n = g0.n; a.so = g0.so; }
+    if (hit.mode === "radius") { const t = compassGeom().tip; a.off = [t[0] - wp[0], t[1] - wp[1]]; }
+    if (hit.mode === "flip") { cp.th = Math.PI - cp.th; cp.flip = cp.flip === -1 ? 1 : -1; a.type = "none"; autosave(); }
+    if (hit.mode === "turn") { a.type = "cturn"; a.lastAng = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx); }
+    if (hit.mode === "draw") {
+      a.type = "cdraw"; a.lastAng = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx);
+      a.pos = a.lo = a.hi = cp.th;   // gezeichneter Bereich wächst nur, Zurückdrehen löscht nichts
+      live = { t: "arc", c: state.color, w: state.width, a: 1, cx: cp.cx, cy: cp.cy, r: cp.r, a0: cp.th, a1: cp.th };
+    }
+  }
+  return a;
+}
+
+function moveInstrument(wp, sp) {
+  const a = act;
+  if (a.k === "ruler" || a.k === "geo") {
+    const o = inst[a.k];
+    if (a.type === "rlen") {
+      const l = rulerLocal(wp), off = Math.max(px(22), 0.55) * 0.4;
+      o.len = Math.max(RULER_MIN, Math.min(RULER_MAX, Math.round(l[0] - RULER_PAD - off)));
+      hud = { x: sp[0], y: sp[1], text: `Lineal ${o.len} cm` };
+      return;
+    }
+    if (a.type === "scale") {
+      const l = geoLocal(wp);
+      o.half = Math.max(GEO_MIN, Math.min(GEO_MAX, Math.hypot(l[0], l[1]) - geoGripOff()));
+      hud = { x: sp[0], y: sp[1], text: `Skala ${(o.half - 1).toFixed(1).replace(".", ",")} cm` };
+      return;
+    }
+    if (a.type === "move") { o.x = a.orig.x + wp[0] - a.start[0]; o.y = a.orig.y + wp[1] - a.start[1]; snapInst(a.k); }
+    else {
+      const ang = Math.atan2(wp[1] - o.y, wp[0] - o.x);
+      o.ang = snapAng(a.orig.ang + normAng(ang - a.grabAng));
+      hud = { x: sp[0], y: sp[1], text: `${Math.round(deg(o.ang) * 10) / 10}°`.replace(".", ",") };
+    }
+    return;
+  }
+  const cp = inst.compass;
+  if (a.type === "move") { cp.cx = a.orig.cx + wp[0] - a.start[0]; cp.cy = a.orig.cy + wp[1] - a.start[1]; snapInst("compass"); }
+  else if (a.type === "csize") {
+    // Abstand des Zeigers vom Mittelpunkt zwischen Nadel und Bleistift ergibt die Beinlänge
+    const d = (wp[0] - a.mid[0]) * a.n[0] + (wp[1] - a.mid[1]) * a.n[1];
+    let size = 30;
+    for (let i = 0; i < 4; i++) {        // Griffabstand hängt selbst von der Größe ab: kurz nachrechnen
+      const kc = size / 15, hh = Math.max(0.3, d - 1.5 * kc - a.so);
+      size = 2 * (Math.hypot(hh, cp.r / 2) - 0.25);
+    }
+    cp.size = Math.max(Math.max(6, Math.ceil(cp.r * 10) / 10), Math.min(30, size));
+    hud = { x: sp[0], y: sp[1], text: `Radius bis ${cp.size.toFixed(1).replace(".", ",")} cm` };
+  }
+  else if (a.type === "radius") {
+    const q = [wp[0] + a.off[0], wp[1] + a.off[1]];
+    cp.r = Math.max(0.2, Math.min(cp.size || 15, dist(q, [cp.cx, cp.cy])));
+    cp.th = Math.atan2(q[1] - cp.cy, q[0] - cp.cx);
+    hud = { x: sp[0], y: sp[1], text: `r = ${cp.r.toFixed(1).replace(".", ",")} cm` };
+  } else if (a.type === "cturn") {
+    const ang = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx);
+    cp.th += normAng(ang - a.lastAng); a.lastAng = ang;
+  } else if (a.type === "cdraw") {
+    const ang = Math.atan2(wp[1] - cp.cy, wp[0] - cp.cx);
+    const d = normAng(ang - a.lastAng); a.lastAng = ang;
+    cp.th += d; a.pos += d;
+    if (a.pos < a.lo) a.lo = Math.max(a.pos, a.hi - 2 * Math.PI);
+    if (a.pos > a.hi) a.hi = Math.min(a.pos, a.lo + 2 * Math.PI);
+    live.a0 = a.lo; live.a1 = a.hi;
+    hud = { x: sp[0], y: sp[1], text: `r = ${cp.r.toFixed(1).replace(".", ",")} cm` };
+  }
+}
+
+function startTwoFinger(k, id1, id2) {
+  const p1 = toWorld(...pointers.get(id1)), p2 = toWorld(...pointers.get(id2)), o = inst[k];
+  return { type: "two", k, ids: [id1, id2], ang0: Math.atan2(p2[1] - p1[1], p2[0] - p1[0]),
+    mid0: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2], orig: { x: o.x, y: o.y, ang: o.ang } };
+}
+function twoFingerMove() {
+  const a = act; const s1 = pointers.get(a.ids[0]), s2 = pointers.get(a.ids[1]);
+  if (!s1 || !s2) return;
+  const p1 = toWorld(...s1), p2 = toWorld(...s2), o = inst[a.k];
+  const d = snapAng(a.orig.ang + normAng(Math.atan2(p2[1] - p1[1], p2[0] - p1[0]) - a.ang0)) - a.orig.ang;
+  const mid = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+  const rel = rot(a.orig.x - a.mid0[0], a.orig.y - a.mid0[1], d);
+  o.x = mid[0] + rel[0]; o.y = mid[1] + rel[1]; o.ang = a.orig.ang + d;
+  hud = { x: (s1[0] + s2[0]) / 2, y: Math.min(s1[1], s2[1]), text: `${Math.round(deg(o.ang) * 10) / 10}°`.replace(".", ",") };
+}
+
+// ---------- Blatt zoomen / verschieben
+function startPinch(id1, id2) {
+  const s1 = pointers.get(id1), s2 = pointers.get(id2);
+  return { type: "pinch", ids: [id1, id2], d0: dist(s1, s2), mid0: [(s1[0] + s2[0]) / 2, (s1[1] + s2[1]) / 2], v0: { ...state.view } };
+}
+function pinchMove() {
+  const a = act; const s1 = pointers.get(a.ids[0]), s2 = pointers.get(a.ids[1]);
+  if (!s1 || !s2) return;
+  const mid = [(s1[0] + s2[0]) / 2, (s1[1] + s2[1]) / 2];
+  const ns = clampScale(a.v0.s * dist(s1, s2) / Math.max(1, a.d0));
+  const w = [(a.mid0[0] - a.v0.ox) / a.v0.s, (a.mid0[1] - a.v0.oy) / a.v0.s];
+  state.view.s = ns; state.view.ox = mid[0] - w[0] * ns; state.view.oy = mid[1] - w[1] * ns;
+  updateZoomLabel(); dirtyAll();
+}
+const clampScale = s => Math.max(BASE_SCALE * 0.3, Math.min(BASE_SCALE * 5, s));
+function zoomAt(f, sx, sy) {
+  const ns = clampScale(state.view.s * f), w = toWorld(sx, sy);
+  state.view.s = ns; state.view.ox = sx - w[0] * ns; state.view.oy = sy - w[1] * ns;
+  updateZoomLabel(); dirtyAll(); autosave();
+}
+cv.addEventListener("wheel", e => {
+  e.preventDefault();
+  const sp = screenPt(e);
+  if (e.ctrlKey || Math.abs(e.deltaY) > 0) zoomAt(Math.exp(-e.deltaY * 0.0015), sp[0], sp[1]);
+}, { passive: false });
+function updateZoomLabel() { document.getElementById("zoomlbl").textContent = Math.round(state.view.s / BASE_SCALE * 100) + " %"; }
+
+// ------------------------------------------------------------------ Text
+let textAt = null;
+function openText(sp, wp) {
+  textAt = wp;
+  const size = textSize();
+  txt.style.display = "block"; txt.value = "";
+  txt.style.left = sp[0] + "px"; txt.style.top = sp[1] + "px";
+  txt.style.fontSize = size * state.view.s + "px"; txt.style.lineHeight = "1.25";
+  txt.style.color = state.color;
+  txt.focus(); setTimeout(() => txt.focus(), 0);
+}
+const textSize = () => state.width <= WIDTHS[0] ? 0.55 : (state.width <= WIDTHS[1] ? 0.75 : 1.05);
+function commitText() {
+  if (txt.style.display !== "block") return;
+  const s = txt.value.replace(/\s+$/, "");
+  txt.style.display = "none";
+  if (s && textAt) {
+    // Textfeld hat 4px Innenabstand + 2px Rand
+    addItem({ t: "text", c: txt.style.color || state.color, x: textAt[0] + px(6), y: textAt[1] + px(4), size: textSize(), s });
+  }
+  textAt = null; redraw();
+}
+txt.addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commitText(); }
+  if (e.key === "Escape") { txt.value = ""; commitText(); }
+});
+txt.addEventListener("input", () => { txt.style.width = "auto"; txt.style.width = Math.max(120, txt.scrollWidth + 8) + "px"; txt.rows = txt.value.split("\n").length; });
+txt.addEventListener("blur", () => setTimeout(commitText, 0));
+
+// ------------------------------------------------------------------ Werkzeugleiste
+const colorsEl = document.getElementById("colors");
+COLORS.forEach(([c, name], i) => {
+  const b = document.createElement("button");
+  b.className = "c" + (i === 0 ? " on" : ""); b.style.background = c; b.title = name; b.dataset.color = c;
+  b.onclick = () => { state.color = c; syncButtons(); redraw(); };
+  colorsEl.appendChild(b);
+});
+const widthsEl = document.getElementById("widths");
+WIDTHS.forEach((w, i) => {
+  const b = document.createElement("button");
+  b.className = "w" + (i === 0 ? " on" : ""); b.title = ["Dünn", "Mittel", "Dick"][i]; b.dataset.width = w;
+  const s = document.createElement("span"); const d = [5, 9, 15][i]; s.style.width = s.style.height = d + "px"; b.appendChild(s);
+  b.onclick = () => { state.width = w; syncButtons(); };
+  widthsEl.appendChild(b);
+});
+document.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => {
+  commitText();
+  if (b.dataset.tool === "image" && state.tool !== "image") prevTool = state.tool;
+  // Zweiter Tipp auf das aktive Werkzeug wählt es ab: dann schiebt ein Finger das Blatt (seit v12)
+  if (b.dataset.tool === state.tool && state.tool !== "image" && state.tool !== "hand") {
+    state.tool = "none"; eraserPos = null; setCursor(); syncButtons(); redraw();
+    toast("Kein Werkzeug: Ein Finger schiebt das Blatt"); return;
+  }
+  state.tool = b.dataset.tool; if (state.tool !== "eraser") eraserPos = null;
+  setCursor();
+  if (state.tool !== "image") selImg = null;
+  syncButtons(); redraw();
+});
+document.querySelectorAll("[data-inst]").forEach(b => b.onclick = () => {
+  const k = b.dataset.inst, o = inst[k];
+  o.vis = !o.vis;
+  if (o.vis) {
+    const c = toWorld(W / 2, H / 2);
+    // Startplätze so gewählt, dass sich die Werkzeuge nicht überdecken
+    const vw = W / state.view.s, vh = H / state.view.s;
+    if (k === "ruler") { o.x = c[0] - o.len / 2; o.y = c[1] + vh * 0.22; o.ang = 0; }
+    if (k === "geo") { o.x = c[0] + vw * 0.18; o.y = c[1] + 1; o.ang = 0; }
+    if (k === "compass") { o.cx = c[0] - vw * 0.25; o.cy = c[1] + Math.min(3, vh * 0.18); o.r = 4; o.th = 0; }
+    snapInst(k);
+  }
+  syncButtons(); redraw(); autosave();
+});
+// ---------- Auswahlmenü für die Größe der Werkzeuge
+const ddmenu = document.getElementById("ddmenu");
+const DD_TITLES = { ruler: "Lineal – Länge", geo: "Geodreieck – Skala", compass: "Zirkel – größter Radius" };
+const currentSize = k => k === "ruler" ? inst.ruler.len : (k === "geo" ? inst.geo.half - 1 : (inst.compass.size || 15));
+function setSize(k, v) {
+  if (k === "ruler") inst.ruler.len = v;
+  if (k === "geo") inst.geo.half = v + 1;
+  if (k === "compass") { inst.compass.size = v; inst.compass.r = Math.min(inst.compass.r, v); }
+  if (!inst[k].vis) document.querySelector(`[data-inst=${k}]`).click();   // gleich einblenden
+  redraw(); autosave();
+}
+function closeMenu() { ddmenu.style.display = "none"; document.querySelectorAll(".ddbtn").forEach(b => b.classList.remove("open")); }
+document.querySelectorAll(".ddbtn").forEach(btn => btn.onclick = ev => {
+  ev.stopPropagation();
+  const k = btn.dataset.dd, wasOpen = btn.classList.contains("open");
+  closeMenu(); if (wasOpen) return;
+  if (k === "pages") {
+    ddmenu.innerHTML = `<div class="hd">A4-Seiten (quer)</div>`;
+    const entries = [];
+    for (let i = 0; i < state.pages; i++) entries.push([`Seite ${i + 1} anzeigen`, () => goPage(i)]);
+    entries.push(["Neue Seite anhängen", () => { state.pages++; goPage(state.pages - 1); }]);
+    if (state.pages) entries.push(["Letzten Seitenrahmen entfernen", () => { state.pages--; dirtyAll(); autosave(); if (state.pages) goPage(state.pages - 1); }]);
+    if (state.pages) entries.push(["Alle Seiten als PDF speichern", exportPdf]);
+    for (const [label, fn] of entries) {
+      const b = document.createElement("button"); b.innerHTML = `<span class="ck"></span>${label}`;
+      b.onclick = e => { e.stopPropagation(); closeMenu(); fn(); };
+      ddmenu.appendChild(b);
+    }
+  } else if (k === "save") {
+    ddmenu.innerHTML = `<div class="hd">Konstruktion</div>`;
+    for (const [label, fn] of [["Speichern", save], ["Speichern unter …", saveAs], ["Neue Datei (Tafel leeren)", newFile]]) {
+      const b = document.createElement("button"); b.innerHTML = `<span class="ck"></span>${label}`;
+      b.onclick = e => { e.stopPropagation(); closeMenu(); fn(); };
+      ddmenu.appendChild(b);
+    }
+  } else {
+  ddmenu.innerHTML = `<div class="hd">${DD_TITLES[k]}</div>`;
+  for (const v of SIZES[k]) {
+    const b = document.createElement("button");
+    const on = v === currentSize(k);
+    b.className = on ? "on" : "";
+    b.innerHTML = `<span class="ck">${on ? "✓" : ""}</span>${k === "compass" ? "bis " : ""}${v} cm`;
+    b.onclick = e => { e.stopPropagation(); setSize(k, v); closeMenu(); };
+    ddmenu.appendChild(b);
+  }
+  }
+  const r = btn.parentElement.getBoundingClientRect();
+  ddmenu.style.display = "block";
+  ddmenu.style.left = Math.min(r.left, window.innerWidth - ddmenu.offsetWidth - 8) + "px";
+  ddmenu.style.top = r.bottom + 4 + "px";
+  btn.classList.add("open");
+});
+// Tippen außerhalb schließt das Menü – und zeichnet dabei nichts
+let swallowTap = false;
+document.addEventListener("pointerdown", e => {
+  if (ddmenu.style.display === "block" && !ddmenu.contains(e.target) && !e.target.classList.contains("ddbtn")) {
+    closeMenu(); if (e.target === cv) swallowTap = true;
+  }
+}, true);
+
+function syncButtons() {
+  document.querySelectorAll("[data-tool]").forEach(b => b.classList.toggle("on", b.dataset.tool === state.tool));
+  document.querySelectorAll("[data-inst]").forEach(b => b.classList.toggle("on", inst[b.dataset.inst].vis));
+  document.querySelectorAll("#colors .c").forEach(b => b.classList.toggle("on", b.dataset.color === state.color));
+  document.querySelectorAll("#widths .w").forEach(b => b.classList.toggle("on", +b.dataset.width === state.width));
+  document.getElementById("gridBtn").classList.toggle("on", state.grid);
+  document.getElementById("snapBtn").classList.toggle("on", snapOn);
+  updateZoomLabel();
+}
+document.getElementById("gridBtn").onclick = () => { state.grid = !state.grid; syncButtons(); dirtyAll(); autosave(); };
+document.getElementById("snapBtn").onclick = () => {
+  snapOn = !snapOn; try { localStorage.setItem("gt-snap", snapOn ? "1" : "0"); } catch (e) {}
+  if (snapOn) { snapInst("ruler"); snapInst("geo"); snapInst("compass"); autosave(); }
+  toast(snapOn ? "Einrasten an: Werkzeuge springen auf Kästchenkreuze" : "Einrasten aus: Werkzeuge bewegen sich stufenlos");
+  syncButtons(); redraw();
+};
+document.getElementById("zoomIn").onclick = () => zoomAt(1.25, W / 2, H / 2);
+document.getElementById("zoomOut").onclick = () => zoomAt(1 / 1.25, W / 2, H / 2);
+document.getElementById("undo").onclick = undo;
+document.getElementById("redo").onclick = redo;
+function newFile() {
+  if ((state.items.length || state.pages) && !confirm("Die ganze Tafel löschen und neu beginnen?\n(Mit „Zurück“ lässt sich das rückgängig machen.)")) return;
+  if (state.items.length) { snapshot(); state.items = []; }
+  state.pages = 0; state.frame = null; selImg = null; dirtyAll(); autosave();   // auch die A4-Seitenrahmen entfernen
+  fileHandle = null; linkName = null; showFileName();   // nächstes "Speichern" fragt wieder nach dem Namen
+}
+document.getElementById("clear").onclick = newFile;
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+const stamp = () => { const d = new Date(), z = n => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}_${z(d.getHours())}-${z(d.getMinutes())}`; };
+// ---------- Speichern / Öffnen mit dem normalen Windows-Dialog (Edge/Chrome); sonst Download
+const canPick = "showSaveFilePicker" in window && "showOpenFilePicker" in window;
+const JSON_TYPE = [{ description: "Geometrie-Tafel Konstruktion", accept: { "application/json": [".json"] } }];
+let fileHandle = null;      // Datei, in die "Speichern" schreibt
+let linkName = null;        // Name des Tafelbilds, wenn es über einen Link (?tafelbild=…) geladen wurde
+function showFileName() { document.title = fileHandle ? `${fileHandle.name.replace(/\.json$/i, "")} – Geometrie-Tafel` : "Geometrie-Tafel"; }
+async function writeHandle(h, data) { const w = await h.createWritable(); await w.write(data); await w.close(); }
+async function saveAs() {
+  if (!canPick) { download(new Blob([serialize()], { type: "application/json" }), `Konstruktion_${stamp()}.json`); toast("In „Downloads“ gespeichert"); return; }
+  try {
+    // id: Browser merkt sich den zuletzt benutzten Ordner (auch nach Neustart); startIn: Ordner der aktuellen Datei
+    const opts = { id: "konstruktionen", suggestedName: fileHandle ? fileHandle.name : `Konstruktion_${stamp()}.json`, types: JSON_TYPE };
+    if (fileHandle) opts.startIn = fileHandle;
+    const h = await window.showSaveFilePicker(opts);
+    await writeHandle(h, serialize()); fileHandle = h; showFileName(); toast(`Gespeichert: ${h.name}`);
+  } catch (e) { if (e.name !== "AbortError") { console.warn(e); alert("Speichern hat nicht geklappt."); } }
+}
+async function save() {
+  if (!fileHandle) return saveAs();
+  try { await writeHandle(fileHandle, serialize()); toast(`Gespeichert: ${fileHandle.name}`); }
+  catch (e) { fileHandle = null; showFileName(); saveAs(); }
+}
+async function openFile() {
+  if (!canPick) { document.getElementById("fileIn").click(); return; }
+  try {
+    const [h] = await window.showOpenFilePicker({ id: "konstruktionen", types: JSON_TYPE, multiple: false });
+    const text = await (await h.getFile()).text();
+    loadText(text) && (fileHandle = h, showFileName());
+  } catch (e) { if (e.name !== "AbortError") { console.warn(e); alert("Öffnen hat nicht geklappt."); } }
+}
+function loadText(text) {
+  try { snapshot(); restore(JSON.parse(text)); autosave(); linkName = null; toast("Konstruktion geöffnet"); return true; }
+  catch (err) { undoStack.pop(); alert("Diese Datei konnte nicht geöffnet werden."); return false; }
+}
+document.getElementById("save").onclick = save;
+document.getElementById("open").onclick = openFile;
+document.getElementById("fileIn").onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader(); r.onload = () => loadText(r.result); r.readAsText(f); e.target.value = "";
+};
+document.getElementById("pdf").onclick = () => { exportPdf(); };
+document.getElementById("png").onclick = () => {
+  const c = document.createElement("canvas"); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  renderItems(c.getContext("2d"), W, H, state.grid);
+  c.toBlob(async b => {
+    if (!("showSaveFilePicker" in window)) { download(b, `Tafelbild_${stamp()}.png`); toast("Bild in „Downloads“ gespeichert"); return; }
+    try {
+      const h = await window.showSaveFilePicker({ id: "tafelbilder", suggestedName: `Tafelbild_${stamp()}.png`, types: [{ description: "PNG-Bild", accept: { "image/png": [".png"] } }] });
+      await writeHandle(h, b); toast(`Bild gespeichert: ${h.name}`);
+    } catch (e) { if (e.name !== "AbortError") { console.warn(e); alert("Speichern hat nicht geklappt."); } }
+  }, "image/png");
+};
+document.getElementById("full").onclick = () => {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+  else document.exitFullscreen?.();
+};
+const help = document.getElementById("help");
+document.getElementById("helpBtn").onclick = () => { help.style.display = help.style.display === "block" ? "none" : "block"; };
+document.getElementById("helpClose").onclick = () => { help.style.display = "none"; };
+
+window.addEventListener("keydown", e => {
+  if (e.target === txt) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") { e.preventDefault(); redo(); }
+  if ((e.key === "Delete" || e.key === "Backspace") && state.tool === "image" && selImg) {
+    const sel = imgById(selImg); if (sel) { e.preventDefault(); snapshot(); state.items = state.items.filter(it => it !== sel); dirtyAll(); autosave(); endImageMode("Bild entfernt"); }
+  }
+  if ((e.key === "Enter" || e.key === "Escape") && state.tool === "image") { e.preventDefault(); endImageMode(selImg ? "Bild liegt fest" : "");
+  }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") { e.preventDefault(); e.shiftKey ? saveAs() : save(); }
+});
+window.addEventListener("resize", resize);
+const imgFile = document.getElementById("imgFile");
+document.getElementById("imgIns").onclick = () => { imgFile.value = ""; imgFile.click(); };
+imgFile.onchange = () => { for (const f of imgFile.files) addImageFile(f); };
+window.addEventListener("dragover", e => { if ([...(e.dataTransfer?.types || [])].includes("Files")) { e.preventDefault(); e.dataTransfer.dropEffect = "copy"; } });
+window.addEventListener("drop", e => {
+  const files = [...(e.dataTransfer?.files || [])].filter(f => /^image\//.test(f.type));
+  if (!files.length) return;
+  e.preventDefault();
+  const r = cv.getBoundingClientRect(), wp = toWorld(e.clientX - r.left, e.clientY - r.top);
+  files.forEach((f, i) => addImageFile(f, [wp[0] + i, wp[1] + i]));
+});
+window.addEventListener("paste", e => {
+  if (e.target === txt) return;
+  const f = [...(e.clipboardData?.items || [])].find(i => i.kind === "file" && /^image\//.test(i.type));
+  if (f) { e.preventDefault(); addImageFile(f.getAsFile()); }
+});
+
+// ------------------------------------------------------------------ Start
+resize();
+state.view.ox = 0; state.view.oy = 0;
+try {
+  const saved = localStorage.getItem("geometrie-tafel");
+  if (saved) restore(JSON.parse(saved));
+} catch (e) {}
+syncButtons();
+if (!localStorage.getItem || !(() => { try { return localStorage.getItem("geometrie-tafel-hilfe"); } catch (e) { return "1"; } })()) {
+  help.style.display = "block";
+  try { localStorage.setItem("geometrie-tafel-hilfe", "1"); } catch (e) {}
+}
+// Tafelbild über Link laden: …/geometrie-tafel/?tafelbild=<Name> lädt tafelbilder/<Name>.json
+const tbName = new URLSearchParams(location.search).get("tafelbild");
+if (tbName) {
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(tbName)) toast("Ungültiger Name des Tafelbilds im Link");
+  else fetch(`tafelbilder/${tbName}.json`, { cache: "no-cache" })
+    .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(text => {
+      snapshot(); restore(JSON.parse(text)); autosave();
+      fileHandle = null; linkName = tbName; document.title = `${tbName} – Geometrie-Tafel`;
+      help.style.display = "none";
+      if (state.pages) goPage(0);
+      state.tool = "none"; setCursor(); syncButtons();   // Start ohne Werkzeug: Schieben und Aufdecken ohne versehentliche Striche
+      toast("Tafelbild geladen");
+    })
+    .catch(() => toast(`Das Tafelbild „${tbName}“ konnte nicht geladen werden`));
+}
+requestAnimationFrame(frame);
+window.__tafel = { state, inst, toScreen, toWorld };   // für Tests
+})();
+</script>
+</body>
+</html>

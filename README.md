@@ -29,6 +29,8 @@ Einzelne Aufgaben als eigene Tafel (MA-8c, 17.12.): `?tafelbild=8c-2026-12-17-2a
 
 Eine Linie am Lineal oder Geodreieck kann irgendwo an der Kante beginnen, auch in der Mitte. Hin und her ziehen verlängert sie in beide Richtungen, zurückziehen verkürzt sie nicht. Der Knopf „Einrasten“ lässt beim Verschieben den Nullpunkt von Lineal und Geodreieck und die Zirkelnadel auf das nächste Kästchenkreuz springen. Die Einstellung merkt sich jedes Gerät selbst, sie steht nicht in den Tafelbildern.
 
-## Ganze Folie als PDF (seit v16)
+## Ganze Folie als PDF (seit v17)
 
 Ein Tafelbild kann einen Folienrahmen haben (`"frame": {x, y, w, h}` in cm). Dann zeigt die Tafel die ganze Folie mit der A4-Seite darin, und **PDF** speichert die ganze Folie im Folienformat (960 × 540 pt, 16:9) statt nur der A4-Seite. So lässt sich in OneNote der Ausdruck der Folie direkt ersetzen. Die Tafeln `8c-2026-12-17-2a` und `-2b` (mit und ohne Lösung) zeigen links die Rechnung mit Lösung.
+
+v16 (Hr. Pape, MA-7c): Lineal und Geodreieck rasten beim Drehen bei allen Vielfachen von 45° ein (±0,5°), die Gradanzeige zeigt nie „360°“. In v17 enthalten.

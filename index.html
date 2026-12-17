@@ -119,7 +119,7 @@
       <li><b>Bilder:</b> Über <b>Einfügen</b>, per Drag &amp; Drop aus dem Explorer oder mit <b>Strg+V</b> ein Bild auf die Tafel legen. Bilder liegen über dem Karo, aber unter allen Zeichnungen, und dienen als Hintergrund für Konstruktionen. Nach dem Einfügen ist das Bild ausgewählt: In der Mitte ziehen verschiebt es, an den orangen Ecken ziehen vergrößert oder verkleinert es (Seitenverhältnis bleibt). Mit dem grünen <b>✓</b>, Tippen neben das Bild oder Enter liegt das Bild fest, und das vorherige Werkzeug ist wieder aktiv. Das rote <b>×</b> oder die Entf-Taste entfernt es. Später lässt sich ein Bild mit dem Werkzeug <b>Bilder</b> wieder anpassen: erst antippen, dann ziehen.</li>
       <li><b>Tafelbilder und PDF:</b> Über <b>PDF ▾</b> A4-Seiten (quer) anlegen und anzeigen. Lineal, Geodreieck, Zirkel und Karo sind dort maßstabsgetreu (1 cm = 1 cm). <b>PDF</b> speichert alle Seiten als PDF (A4 quer, 300 dpi) ohne Instrumente, zum Einfügen in OneNote als Dateiausdruck. Hat ein Tafelbild einen Folienrahmen (z. B. die ganze Folie mit Rechnung links), speichert <b>PDF</b> die ganze Folie im Folienformat. Damit lässt sich in OneNote der Ausdruck der Folie ersetzen. Graue Abdeckungen „Schritt n“ in einem Tafelbild durch Antippen ausblenden oder wieder einblenden. Ausgeblendete Abdeckungen kommen nicht ins PDF.</li>
       <li><b>Größe:</b> Das Lineal wird über den weißen Pfeil-Griff rechts unten nach rechts länger oder kürzer und rastet dabei auf ganze Zentimeter ein (5 bis 40 cm). Außerdem über den kleinen Pfeil <b>▾</b> neben Lineal (15 / 20 / 30 cm), Geodreieck (7 / 10 / 13 cm) und Zirkel (Radius bis 10 / 15 / 20 cm) wählen.</li>
-      <li><b>Einrasten:</b> Lineal und Geodreieck rasten beim Drehen bei 0°, 90°, 180° und 270° ein (bis 3° daneben). Ist der Knopf <b>Einrasten</b> eingeschaltet, springen außerdem der Nullpunkt von Lineal und Geodreieck und die Zirkelnadel beim Verschieben auf das nächste Kästchenkreuz. Ist er ausgeschaltet, bleibt das Verschieben stufenlos. Die Tafel merkt sich die Einstellung.</li>
+      <li><b>Einrasten:</b> Lineal und Geodreieck rasten beim Drehen bei 0°, 45°, 90°, 135°, 180°, 225°, 270° und 315° ein (bis 0,5° daneben). Ist der Knopf <b>Einrasten</b> eingeschaltet, springen außerdem der Nullpunkt von Lineal und Geodreieck und die Zirkelnadel beim Verschieben auf das nächste Kästchenkreuz. Ist er ausgeschaltet, bleibt das Verschieben stufenlos. Die Tafel merkt sich die Einstellung.</li>
       <li><b>Zoomen:</b> Knöpfe „Größer/Kleiner“, Mausrad oder zwei Finger auf dem Blatt. „Schieben“ verschiebt das Blatt. Ein zweiter Tipp auf das gewählte Werkzeug wählt es ab. Ohne Werkzeug schiebt ein Finger das Blatt, Abdeckungen lassen sich weiter antippen. Ein Tafelbild über einen Link startet ohne Werkzeug.</li>
       <li><b>Speichern</b> fragt beim ersten Mal nach Ordner und Namen, danach wird in dieselbe Datei gespeichert (wie bei Word). Über <b>▾</b> gibt es „Speichern unter …“ und „Neue Datei“. <b>Öffnen</b> lädt eine gespeicherte Konstruktion. Ein Link mit <b>?tafelbild=Name</b> öffnet ein veröffentlichtes Tafelbild direkt, „Zurück“ holt den vorherigen Stand wieder. <b>Bild</b> speichert ein PNG fürs Arbeitsblatt. Die Tafel merkt sich den letzten Stand auch automatisch.</li>
       <li>Tastatur: <b>Strg+Z</b> rückgängig, <b>Strg+Y</b> wiederholen, <b>Strg+S</b> speichern, <b>Strg+Umschalt+S</b> speichern unter.</li>
@@ -151,7 +151,7 @@ const state = {
   view: { s: BASE_SCALE, ox: 0, oy: 0 },
   items: [],
   pages: 0,                        // Anzahl A4-Seiten (quer) für Tafelbilder und PDF
-  frame: null,                     // seit v16: Exportrahmen eines Tafelbilds {x, y, w, h} in cm, z. B. eine ganze Folie 16:9 um die A4-Seite
+  frame: null,                     // seit v17: Exportrahmen eines Tafelbilds {x, y, w, h} in cm, z. B. eine ganze Folie 16:9 um die A4-Seite
 };
 let undoStack = [], redoStack = [];
 
@@ -195,10 +195,10 @@ function snapInst(k) {
   if (k === "compass") { o.cx = snapV(o.cx); o.cy = snapV(o.cy); } else { o.x = snapV(o.x); o.y = snapV(o.y); }
 }
 const normAng = a => { while (a <= -Math.PI) a += 2 * Math.PI; while (a > Math.PI) a -= 2 * Math.PI; return a; };
-// Lineal und Geodreieck rasten bei 0°, 90°, 180° und 270° ein (Fangbereich ±3°)
-const SNAP = 3 * Math.PI / 180;
-const snapAng = a => { const q = Math.round(a / (Math.PI / 2)) * (Math.PI / 2); return Math.abs(a - q) < SNAP ? q : a; };
-const deg = a => { let d = (-a * 180 / Math.PI) % 360; if (d < 0) d += 360; return d; };
+// Lineal und Geodreieck rasten bei allen Vielfachen von 45° ein: 0°, 45°, 90°, … 315° (Fangbereich ±0,5°, seit v16)
+const SNAP = 0.5 * Math.PI / 180;
+const snapAng = a => { const q = Math.round(a / (Math.PI / 4)) * (Math.PI / 4); return Math.abs(a - q) < SNAP ? q : a; };
+const deg = a => { let d = Math.round((-a * 180 / Math.PI) * 10) / 10 % 360; if (d < 0) d += 360; return d; };   // 0 bis 359,9 (seit v16: nie „360°“)
 
 function toast(msg) {
   const t = document.getElementById("toast");
@@ -470,7 +470,7 @@ function addImageFile(file, wp) {
 // ------------------------------------------------------------------ A4-Seiten (quer), Abdeckungen, PDF
 const PAGE_W = 29.7, PAGE_H = 21, PAGE_GAP = 2;
 const pageOrigin = i => [0, i * (PAGE_H + PAGE_GAP)];
-// Exportbereich einer Seite: die A4-Seite oder (seit v16) der Folienrahmen des Tafelbilds um sie herum
+// Exportbereich einer Seite: die A4-Seite oder (seit v17) der Folienrahmen des Tafelbilds um sie herum
 const pageRect = i => { const o = pageOrigin(i), f = state.frame;
   return f ? [o[0] + f.x, o[1] + f.y, f.w, f.h] : [o[0], o[1], PAGE_W, PAGE_H]; };
 function goPage(i) {
@@ -528,7 +528,7 @@ function pdfFromJpegs(pages) {
   obj(1, () => push("<< /Type /Catalog /Pages 2 0 R >>"));
   obj(2, () => push(`<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] /Count ${n} >>`));
   pages.forEach((pg, i) => {
-    // A4 quer, bei einem Folienrahmen (seit v16) Folienformat 960 pt breit wie die Tafelbilder in Word
+    // A4 quer, bei einem Folienrahmen (seit v17) Folienformat 960 pt breit wie die Tafelbilder in Word
     const PW = pg.slide ? 960 : 841.89, PH = pg.slide ? +(960 * pg.h / pg.w).toFixed(2) : 595.28;
     const pid = 3 + i * 3, cs = `q ${PW} 0 0 ${PH} 0 0 cm /Im${i} Do Q`;
     obj(pid, () => push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im${i} ${pid + 2} 0 R >> >> /Contents ${pid + 1} 0 R >>`));
